@@ -30,7 +30,7 @@ const DEFAULTS = {
   minGainPct: 0,      // seuil : gain net minimal pour compter une opportunité
   intervalSec: 10,
   fees: Object.fromEntries(Object.entries(PLATFORMS).map(([id, p]) => [id, p.fee])),
-  enabled: Object.fromEntries(Object.keys(PLATFORMS).map((id) => [id, true])),
+  enabled: Object.fromEntries(Object.entries(PLATFORMS).map(([id, p]) => [id, p.enabled])),
 };
 
 const readJsonl = (file) => {

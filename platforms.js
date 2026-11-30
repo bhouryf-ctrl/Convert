@@ -13,12 +13,20 @@ const ASSETS = ['EUR', 'USD', 'GBP', 'CHF', 'CAD', 'AUD', 'JPY', 'USDT', 'USDC',
 const ASSET_SET = new Set(ASSETS);
 const norm = (s) => (s === 'XBT' ? 'BTC' : s);
 
-/** Frais taker indicatifs du palier d'entrée (modifiables dans l'interface). */
+/**
+ * Frais « taker » du palier d'entrée (moins de 10 000 $ échangés sur 30 jours),
+ * relevés en novembre 2026 ; modifiables dans l'interface.
+ *  - Kraken Pro : 0,80 % depuis la grille de juillet 2026.
+ *  - Coinbase Advanced : 1,20 % sous 1 000 $ de volume (paires de stablecoins quasi gratuites).
+ *  - Bitstamp : 0,40 %.
+ *  - Binance : 0,10 %, mais plus d'achat/vente pour les résidents français depuis
+ *    juillet 2026 (pas d'agrément MiCA) : désactivé par défaut.
+ */
 const PLATFORMS = {
-  kraken:   { name: 'Kraken',   short: 'Kr', fee: 0.40 },
-  coinbase: { name: 'Coinbase', short: 'Cb', fee: 0.60 },
-  bitstamp: { name: 'Bitstamp', short: 'Bs', fee: 0.40 },
-  binance:  { name: 'Binance',  short: 'Bn', fee: 0.10 },
+  kraken:   { name: 'Kraken',   short: 'Kr', fee: 0.80, enabled: true },
+  coinbase: { name: 'Coinbase', short: 'Cb', fee: 1.20, enabled: true },
+  bitstamp: { name: 'Bitstamp', short: 'Bs', fee: 0.40, enabled: true },
+  binance:  { name: 'Binance',  short: 'Bn', fee: 0.10, enabled: false },
 };
 
 async function getJson(url) {
@@ -104,7 +112,7 @@ async function fetchAll() {
     const ok = r.status === 'fulfilled';
     const valid = ok ? r.value.filter((q) => q.bid > 0 && q.ask > 0) : [];
     quotes.push(...valid);
-    return { id, name: PLATFORMS[id].name, short: PLATFORMS[id].short, fee: PLATFORMS[id].fee, ok, count: valid.length,
+    return { id, name: PLATFORMS[id].name, short: PLATFORMS[id].short, fee: PLATFORMS[id].fee, enabledByDefault: PLATFORMS[id].enabled, ok, count: valid.length,
       error: ok ? null : String(r.reason && r.reason.message || r.reason) };
   });
   return { time: new Date().toISOString(), assets: ASSETS, platforms, quotes };

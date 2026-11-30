@@ -19,12 +19,12 @@ Tests : `node test.js && node test-monitor.js`.
 
 | Plateforme | Paires suivies | Frais par défaut* |
 |---|---|---|
-| Kraken   | ~45 (EUR, USD, GBP, CHF, CAD, AUD, JPY, USDT, USDC, BTC, ETH) | 0,40 % |
-| Coinbase | ~17 | 0,60 % |
+| Kraken   | ~45 (EUR, USD, GBP, CHF, CAD, AUD, JPY, USDT, USDC, BTC, ETH) | 0,80 % |
+| Coinbase | ~17 | 1,20 % (stablecoins ≈ 0 %) |
 | Bitstamp | ~18 | 0,40 % |
-| Binance  | toutes celles entre ces devises (refusé depuis certaines régions, ex. USA) | 0,10 % |
+| Binance  | toutes celles entre ces devises | 0,10 %, désactivé : plus d'achat/vente en France depuis juillet 2026 |
 
-\* Frais « taker » indicatifs du palier d'entrée : réglez-les selon votre compte dans l'interface.
+\* Frais « taker » du palier d'entrée relevés en novembre 2026 : réglez-les selon votre compte dans l'interface.
 
 Pour chaque paire BASE/QUOTE :
 - **vendre** BASE se fait au prix acheteur (**bid**) : BASE → QUOTE = `bid × (1 − frais)` ;

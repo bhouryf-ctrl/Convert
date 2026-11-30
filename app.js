@@ -115,7 +115,7 @@
     for (const p of snapshot.platforms) {
       if (!prefs[p.id]) {
         const cfg = monitorCfg || { fees: {}, enabled: {} };
-        prefs[p.id] = { fee: cfg.fees[p.id] ?? p.fee, enabled: cfg.enabled[p.id] ?? true };
+        prefs[p.id] = { fee: cfg.fees[p.id] ?? p.fee, enabled: cfg.enabled[p.id] ?? p.enabledByDefault ?? true };
       }
       const pref = prefs[p.id];
       const row = document.createElement('div');
