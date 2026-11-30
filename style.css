@@ -1,0 +1,44 @@
+:root {
+  --bg: #f6f7f9; --panel: #fff; --text: #1d2330; --muted: #6b7280;
+  --line: #e3e6eb; --accent: #2563eb; --gain: #15803d; --loss: #b91c1c;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #12151b; --panel: #1b1f27; --text: #e7e9ee; --muted: #9aa1ad;
+          --line: #2c323d; --accent: #60a5fa; --gain: #4ade80; --loss: #f87171; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+header, footer { max-width: 1100px; margin: 0 auto; padding: 20px; }
+header h1 { margin: 0 0 4px; }
+header p { margin: 0; color: var(--muted); }
+main { max-width: 1100px; margin: 0 auto; padding: 0 20px; display: grid; gap: 16px;
+       grid-template-columns: 300px 1fr; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.wide { grid-column: 1 / -1; }
+h2 { margin: 0 0 12px; font-size: 17px; }
+.controls { display: flex; flex-direction: column; gap: 14px; }
+.controls label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.controls label.check { flex-direction: row; align-items: center; gap: 8px; }
+.row { display: flex; gap: 6px; }
+input[type=number], select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--text); font: inherit; min-width: 0; }
+input[type=number] { flex: 1; }
+button { padding: 10px; border: 0; border-radius: 6px; background: var(--accent); color: #fff;
+  font: inherit; font-weight: 600; cursor: pointer; }
+.muted { color: var(--muted); font-size: 13px; }
+#verdict { font-size: 18px; margin-bottom: 8px; }
+.gain { color: var(--gain); font-weight: 700; }
+.loss { color: var(--loss); font-weight: 700; }
+#steps { margin: 0 0 12px; padding-left: 20px; font-variant-numeric: tabular-nums; }
+#graph { width: 100%; max-width: 420px; display: block; margin: 0 auto; }
+#graph line { stroke: var(--line); }
+#graph .hot { stroke: var(--gain); stroke-width: 3; }
+#graph circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+#graph circle.on { stroke: var(--gain); stroke-width: 3; }
+#graph text { fill: var(--text); font-size: 13px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+#graph text.n { fill: var(--gain); font-size: 11px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+th, td { padding: 4px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+td.on { background: color-mix(in srgb, var(--gain) 20%, transparent); font-weight: 700; }
+@media (max-width: 760px) { main { grid-template-columns: 1fr; } }

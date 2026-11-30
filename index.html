@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Convert — arbitrage de devises</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Convert</h1>
+    <p>Déposez un montant, faites-le voyager entre les devises à l'instant T, et revenez au point de départ par le cycle le plus rentable du graphe.</p>
+  </header>
+
+  <main>
+    <section class="panel controls">
+      <label>Dépôt
+        <span class="row">
+          <input id="amount" type="number" value="1" min="0" step="0.01" />
+          <select id="start"></select>
+        </span>
+      </label>
+      <label>Source des taux
+        <select id="mode">
+          <option value="sim">Simulation (marché bruité)</option>
+          <option value="live">Taux réels (open.er-api.com)</option>
+        </select>
+      </label>
+      <label>Frais / spread par conversion : <b id="feeVal"></b>
+        <input id="fee" type="range" min="0" max="0.5" step="0.01" value="0.05" />
+      </label>
+      <label>Conversions max : <b id="hopsVal"></b>
+        <input id="hops" type="range" min="2" max="6" step="1" value="4" />
+      </label>
+      <label class="check"><input id="auto" type="checkbox" /> Actualiser toutes les 3 s</label>
+      <button id="run">Nouvel instant T</button>
+      <p id="status" class="muted"></p>
+    </section>
+
+    <section class="panel result">
+      <h2>Résultat</h2>
+      <div id="verdict"></div>
+      <ol id="steps"></ol>
+      <svg id="graph" viewBox="0 0 400 400" aria-label="Graphe des devises"></svg>
+    </section>
+
+    <section class="panel wide">
+      <h2>Taux à l'instant T <span class="muted">(ligne → colonne, frais inclus)</span></h2>
+      <div class="scroll"><table id="matrix"></table></div>
+    </section>
+  </main>
+
+  <footer class="muted">
+    Outil pédagogique. Sur le vrai marché, les écarts sont minuscules, disparaissent en quelques millisecondes
+    et sont presque toujours absorbés par les frais : ceci n'est pas un conseil d'investissement.
+  </footer>
+
+  <script src="arbitrage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
