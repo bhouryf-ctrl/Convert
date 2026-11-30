@@ -48,6 +48,38 @@
       <svg id="graph" viewBox="0 0 400 400" aria-label="Graphe des devises"></svg>
     </section>
 
+    <section class="panel wide" id="monitor">
+      <div class="mon-head">
+        <h2>Surveillance</h2>
+        <span id="monState" class="muted"></span>
+      </div>
+      <p class="muted" id="monHelp">
+        Le serveur relève les prix en continu, même page fermée, avec <b>vos</b> réglages du panneau de gauche
+        (frais, plateformes, devise de départ, conversions max). Une opportunité est un tour dont le gain,
+        frais déduits, dépasse le seuil.
+      </p>
+      <div id="monBody">
+        <div class="mon-settings">
+          <label>Seuil de gain net (%) <input id="monMin" type="number" min="0" max="10" step="0.01" /></label>
+          <label>Un relevé toutes les (s) <input id="monInterval" type="number" min="5" max="3600" step="1" /></label>
+          <label>Montant de référence <input id="monAmount" type="number" min="1" step="1" /></label>
+          <button id="monAlerts" type="button" class="secondary">Activer les alertes</button>
+        </div>
+        <div class="kpis" id="monKpis"></div>
+        <h3>Meilleur gain net à chaque minute, dernières 24 h</h3>
+        <div class="legend">
+          <span><i class="sw s1"></i>Une seule plateforme</span>
+          <span><i class="sw s2"></i>Plateformes mélangées</span>
+        </div>
+        <div class="chart-wrap">
+          <svg id="monChart" role="img" aria-label="Meilleur gain net par minute sur 24 heures"></svg>
+          <div id="monTip" class="tip" hidden></div>
+        </div>
+        <h3>Opportunités détectées</h3>
+        <div class="scroll"><table id="monTable"></table></div>
+      </div>
+    </section>
+
     <section class="panel wide">
       <h2>Taux à l'instant T <span class="muted">(1 unité de la ligne → colonne, frais inclus, meilleure plateforme)</span></h2>
       <div class="scroll"><table id="matrix"></table></div>

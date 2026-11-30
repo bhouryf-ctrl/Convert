@@ -80,13 +80,7 @@
   function findBest(start, hops) {
     const { fees, enabled } = settings();
     const assets = snapshot.assets;
-    const groups = el.cross.checked ? [enabled] : enabled.map((p) => [p]);
-    let best = null;
-    for (const g of groups) {
-      const market = A.buildMarket(snapshot.quotes, { fees, enabled: g, assets });
-      const cycle = A.bestCycleFrom(market.rates, start, hops);
-      if (cycle && (!best || cycle.factor > best.cycle.factor)) best = { market, cycle, group: g };
-    }
+    const best = A.bestOpportunity(snapshot.quotes, { assets, fees, enabled, start, hops, cross: el.cross.checked });
     // Sans cycle, on affiche quand même le marché fusionné.
     return best || { market: A.buildMarket(snapshot.quotes, { fees, enabled, assets }), cycle: null, group: enabled };
   }
@@ -95,10 +89,9 @@
     if (!snapshot) return;
     const hops = parseInt(el.hops.value, 10);
     el.hopsVal.textContent = hops;
-    const start = snapshot.assets.indexOf(el.start.value);
     const amount = parseFloat(el.amount.value) || 0;
 
-    const { market, cycle, group } = findBest(start, hops);
+    const { market, cycle, group } = findBest(el.start.value, hops);
     const sim = cycle ? A.simulate(market.rates, cycle.path, amount) : null;
     const profitable = !!cycle && cycle.factor > 1 + 1e-12;
     const path = cycle ? cycle.path : [];
@@ -120,7 +113,10 @@
   function renderPlatforms() {
     el.platforms.innerHTML = '';
     for (const p of snapshot.platforms) {
-      if (!prefs[p.id]) prefs[p.id] = { fee: p.fee, enabled: true };
+      if (!prefs[p.id]) {
+        const cfg = monitorCfg || { fees: {}, enabled: {} };
+        prefs[p.id] = { fee: cfg.fees[p.id] ?? p.fee, enabled: cfg.enabled[p.id] ?? true };
+      }
       const pref = prefs[p.id];
       const row = document.createElement('div');
       row.className = 'plat';
@@ -129,14 +125,14 @@
         <input type="number" min="0" max="5" step="0.01" value="${pref.fee}" title="Frais par ordre, en %" />
         ${p.ok ? '' : `<div class="err">${esc(p.error || 'erreur')}${/451/.test(p.error) ? ' : région non autorisée' : ''}</div>`}`;
       const [check, fee] = row.querySelectorAll('input');
-      check.addEventListener('change', () => { pref.enabled = check.checked; compute(); });
-      fee.addEventListener('input', () => { pref.fee = parseFloat(fee.value) || 0; compute(); });
+      check.addEventListener('change', () => { pref.enabled = check.checked; compute(); saveConfig(); });
+      fee.addEventListener('input', () => { pref.fee = parseFloat(fee.value) || 0; compute(); saveConfig(); });
       el.platforms.appendChild(row);
     }
   }
 
   function renderStartOptions() {
-    const current = el.start.value || 'EUR';
+    const current = el.start.value || (monitorCfg && monitorCfg.start) || 'EUR';
     el.start.innerHTML = '';
     snapshot.assets.forEach((a) => el.start.add(new Option(a, a)));
     el.start.value = snapshot.assets.includes(current) ? current : snapshot.assets[0];
@@ -228,10 +224,261 @@
   el.mode.addEventListener('change', refresh);
   [el.hops, el.amount, el.start, el.cross].forEach((x) => x.addEventListener('input', compute));
   el.cross.addEventListener('change', compute);
+  [el.hops, el.start].forEach((x) => x.addEventListener('change', saveConfig));
   el.auto.addEventListener('change', () => {
     clearInterval(timer);
     if (el.auto.checked) timer = setInterval(refresh, 3000);
   });
 
-  refresh();
+  // --- Surveillance ----------------------------------------------------------
+
+  const mon = { state: $('monState'), help: $('monHelp'), body: $('monBody'), min: $('monMin'),
+    interval: $('monInterval'), amount: $('monAmount'), alerts: $('monAlerts'), kpis: $('monKpis'),
+    chart: $('monChart'), tip: $('monTip'), table: $('monTable') };
+  let monitorCfg = null;      // réglages enregistrés sur le serveur
+  let monData = null;         // dernier état reçu
+  let knownOpen = null;       // opportunités en cours déjà signalées
+  let saveTimer = null;
+  let alertsOn = localStorage.getItem('convert-alerts') === '1';
+
+  async function loadMonitor() {
+    try {
+      const res = await fetch('api/monitor', { cache: 'no-store' });
+      if (!res.ok) throw new Error();
+      monData = await res.json();
+    } catch (e) {
+      monData = null;
+      mon.body.hidden = true;
+      mon.state.textContent = '';
+      mon.help.textContent = 'La surveillance tourne dans le serveur : lancez « node server.js » puis ouvrez http://localhost:3000.';
+      return false;
+    }
+    if (!monitorCfg) {
+      monitorCfg = monData.config;
+      // Les réglages enregistrés deviennent ceux de la page.
+      mon.min.value = monitorCfg.minGainPct;
+      mon.interval.value = monitorCfg.intervalSec;
+      mon.amount.value = monitorCfg.amount;
+      el.hops.value = monitorCfg.hops;
+    }
+    mon.body.hidden = false;
+    renderMonitor();
+    notifyNew();
+    return true;
+  }
+
+  /** Envoie les réglages au serveur (en mode plateformes réelles uniquement). */
+  function saveConfig() {
+    if (!monitorCfg || el.mode.value !== 'live' || !snapshot) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      const fees = {}, enabled = {};
+      for (const id in prefs) if (id !== 'simulation') { fees[id] = prefs[id].fee; enabled[id] = prefs[id].enabled; }
+      const body = { fees, enabled, start: el.start.value, hops: parseInt(el.hops.value, 10),
+        minGainPct: parseFloat(mon.min.value) || 0, intervalSec: parseInt(mon.interval.value, 10) || 10,
+        amount: parseFloat(mon.amount.value) || 1000 };
+      try {
+        const res = await fetch('api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body) });
+        if (res.ok) { monitorCfg = await res.json(); mon.state.textContent = 'Réglages enregistrés.'; }
+      } catch (e) { mon.state.textContent = 'Réglages non enregistrés : serveur injoignable.'; }
+    }, 600);
+  }
+  [mon.min, mon.interval, mon.amount].forEach((x) => x.addEventListener('change', () => {
+    if (el.mode.value !== 'live') { el.mode.value = 'live'; refresh(); }
+    saveConfig();
+  }));
+
+  const fmtGain = (x) => (x === null || x === undefined ? '—'
+    : (x >= 0 ? '+' : '−') + Math.abs(x).toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' %');
+  const fmtMoney = (x, cur) => x.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + cur;
+  const fmtTime = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const fmtDate = (t) => new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const fmtDur = (s) => (s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} h`);
+  const nameOf = (id) => ((monData.last && monData.last.platforms || []).find((p) => p.id === id) || { name: id }).name;
+
+  function renderMonitor() {
+    const d = monData, c = d.config, st = d.stats;
+    const ago = d.last ? Math.round((Date.now() - d.last.t) / 1000) : null;
+    mon.state.textContent = d.lastError ? `Dernier relevé en échec : ${d.lastError}`
+      : d.last ? `Actif · dernier relevé il y a ${ago} s · ${st.ticks.toLocaleString('fr-FR')} relevés depuis le ${fmtDate(st.since)}`
+      : 'Premier relevé en cours…';
+    mon.alerts.textContent = alertsOn ? 'Alertes activées ✓' : 'Activer les alertes';
+
+    const card = (type, title, cls, note) => {
+      const wins = type === 'single' ? st.winSingle : st.winCross;
+      const opps = type === 'single' ? st.oppSingle : st.oppCross;
+      const best = type === 'single' ? st.bestSingle : st.bestCross;
+      const now = d.last && d.last[type];
+      const open = d.open.filter((o) => o.type === type).length;
+      const pct = st.ticks ? (100 * wins / st.ticks) : 0;
+      return `<div class="kpi"><h4><i class="sw ${cls}"></i>${title}</h4>
+        <div class="big">${opps + open}</div><p>opportunité(s) détectée(s)${open ? ` dont <b>${open} en cours</b>` : ''}</p>
+        <p>Relevés gagnants : <b>${wins.toLocaleString('fr-FR')}</b> sur ${st.ticks.toLocaleString('fr-FR')} (${pct.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %)</p>
+        <p>Meilleur gain net jamais vu : <b>${fmtGain(best)}</b></p>
+        <p>Maintenant : <b>${now ? fmtGain(now.gainPct) : '—'}</b>${now ? ` · ${now.route.join(' → ')}` : ''}</p>
+        ${now ? `<p>Soit ${fmtMoney(c.amount, c.start)} → <b>${fmtMoney(c.amount * now.factor, c.start)}</b></p>` : ''}
+        <p>${note}</p></div>`;
+    };
+    mon.kpis.innerHTML =
+      card('single', 'Une seule plateforme', 's1', 'Cas réaliste : tout se passe sur un même compte.') +
+      card('cross', 'Plateformes mélangées', 's2', 'Suppose des fonds déjà répartis sur chaque plateforme.');
+    renderChart();
+    renderTable();
+  }
+
+  function renderChart() {
+    const svg = mon.chart, pts = monData.minutes, thr = monData.config.minGainPct;
+    const W = svg.clientWidth || 800, H = 240, m = { l: 56, r: 92, t: 10, b: 24 };
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    if (!pts.length) {
+      svg.innerHTML = `<text class="ax" x="${W / 2}" y="${H / 2}" text-anchor="middle">Les premières minutes de relevés apparaîtront ici.</text>`;
+      return;
+    }
+    const t1 = Date.now(), t0 = Math.min(pts[0].t, t1 - 10 * 60e3); // au moins 10 min affichées
+    const vals = pts.flatMap((p) => [p.single, p.cross]).filter((v) => v !== null);
+    let lo = Math.min(0, thr, ...vals), hi = Math.max(0, thr, ...vals);
+    const pad = (hi - lo) * 0.08 || 0.1; lo -= pad; hi += pad;
+    const x = (t) => m.l + (t - t0) / (t1 - t0) * (W - m.l - m.r);
+    const y = (v) => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+    let html = '';
+    // Grille horizontale (5 graduations « rondes »).
+    const step = niceStep((hi - lo) / 4);
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      html += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/>` +
+        `<text class="ax" x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${fmtAxis(v)}</text>`;
+    }
+    // Axe du temps.
+    const span = t1 - t0;
+    const tStep = [5, 15, 30, 60, 180].map((mn) => mn * 60e3).find((st) => span / st <= 8) || 180 * 60e3;
+    for (let t = Math.ceil(t0 / tStep) * tStep; t <= t1; t += tStep) {
+      html += `<text class="ax" x="${x(t)}" y="${H - 6}" text-anchor="middle">${new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</text>`;
+    }
+    html += `<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${y(0)}" y2="${y(0)}"/>` +
+      `<text class="ax" x="${W - m.r + 6}" y="${y(0) + 4}">0 %</text>`;
+    if (thr > 0) html += `<line class="thr" x1="${m.l}" x2="${W - m.r}" y1="${y(thr)}" y2="${y(thr)}"/>` +
+      `<text class="ax" x="${W - m.r + 6}" y="${y(thr) + 4}">seuil</text>`;
+    // Courbes (coupées quand le serveur a été arrêté plus de 2 minutes).
+    for (const [key, cls] of [['single', 'l1'], ['cross', 'l2']]) {
+      let d = '', prev = null;
+      for (const p of pts) {
+        if (p[key] === null) { prev = null; continue; }
+        d += `${prev && p.t - prev.t <= 120e3 ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p[key]).toFixed(1)}`;
+        prev = p;
+      }
+      html += `<path class="${cls}" d="${d}"/>`;
+    }
+    // Étiquettes directes en bout de courbe.
+    const last = pts[pts.length - 1];
+    const labels = [['single', 'Une plateforme'], ['cross', 'Mélangées']].filter(([k]) => last[k] !== null)
+      .map(([k, t]) => ({ y: y(last[k]), t }));
+    if (labels.length === 2 && Math.abs(labels[0].y - labels[1].y) < 14) {
+      const mid = (labels[0].y + labels[1].y) / 2, up = labels[0].y <= labels[1].y ? 0 : 1;
+      labels[up].y = mid - 7; labels[1 - up].y = mid + 7;
+    }
+    labels.forEach((l) => { html += `<text class="lab" x="${x(last.t) + 6}" y="${l.y + 4}">${l.t}</text>`; });
+    html += '<g id="hover"></g><rect id="hit" fill="transparent" x="' + m.l + '" y="0" width="' + (W - m.l - m.r) + '" height="' + H + '"/>';
+    svg.innerHTML = html;
+
+    // Survol : ligne verticale + infobulle sur la minute la plus proche.
+    const hit = svg.querySelector('#hit'), hover = svg.querySelector('#hover');
+    hit.addEventListener('mousemove', (ev) => {
+      const r = svg.getBoundingClientRect();
+      const px = (ev.clientX - r.left) * (W / r.width);
+      const t = t0 + (px - m.l) / (W - m.l - m.r) * (t1 - t0);
+      let p = pts[0];
+      for (const q of pts) if (Math.abs(q.t - t) < Math.abs(p.t - t)) p = q;
+      let h = `<line class="cross" x1="${x(p.t)}" x2="${x(p.t)}" y1="${m.t}" y2="${H - m.b}"/>`;
+      if (p.single !== null) h += `<circle class="dot1" r="4.5" cx="${x(p.t)}" cy="${y(p.single)}"/>`;
+      if (p.cross !== null) h += `<circle class="dot2" r="4.5" cx="${x(p.t)}" cy="${y(p.cross)}"/>`;
+      hover.innerHTML = h;
+      mon.tip.hidden = false;
+      mon.tip.innerHTML = `<b>${new Date(p.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</b> · ${p.n} relevé(s)<br>` +
+        `<i class="sw s1"></i>Une plateforme : <b>${fmtGain(p.single)}</b><br>` +
+        `<i class="sw s2"></i>Mélangées : <b>${fmtGain(p.cross)}</b>`;
+      const left = x(p.t) / W * r.width;
+      mon.tip.style.left = `${Math.min(left + 12, r.width - mon.tip.offsetWidth - 4)}px`;
+      mon.tip.style.top = '8px';
+    });
+    hit.addEventListener('mouseleave', () => { hover.innerHTML = ''; mon.tip.hidden = true; });
+  }
+
+  const fmtAxis = (v) => (Math.abs(v) < 1e-9 ? '0' : (v > 0 ? '+' : '−') +
+    Math.abs(v).toLocaleString('fr-FR', { maximumFractionDigits: 3 })) + ' %';
+
+  function niceStep(raw) {
+    const p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const n = raw / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+  }
+
+  function renderTable() {
+    const d = monData, c = d.config;
+    const rows = d.open.map((o) => ({ ...o, live: true })).concat(d.history);
+    if (!rows.length) {
+      mon.table.innerHTML = `<tr><td class="muted">Aucune pour l'instant : aucun tour n'a dépassé ${fmtGain(c.minGainPct)} net de frais.</td></tr>`;
+      return;
+    }
+    let html = '<tr><th>Début</th><th class="num">Durée</th><th>Type</th><th>Meilleur tour</th><th>Plateformes</th>' +
+      `<th class="num">Gain net max</th><th class="num">Sur ${fmtMoney(c.amount, c.start)}</th><th>État</th></tr>`;
+    for (const o of rows) {
+      const dur = (o.lastSeen - o.firstSeen) / 1000 + c.intervalSec;
+      html += `<tr class="${o.live ? 'live' : ''}"><td>${fmtDate(o.firstSeen)}</td>` +
+        `<td class="num">~${fmtDur(dur)} <span class="muted">(${o.ticks} relevé${o.ticks > 1 ? 's' : ''})</span></td>` +
+        `<td><span class="badge"><i class="sw ${o.type === 'single' ? 's1' : 's2'}"></i> ${o.type === 'single' ? 'une plateforme' : 'mélangées'}</span></td>` +
+        `<td>${o.route.join(' → ')}${o.routes && o.routes.length > 1 ? ` <span class="muted">(+${o.routes.length - 1} autre${o.routes.length > 2 ? 's' : ''})</span>` : ''}</td><td>${o.platforms.map((p) => esc(nameOf(p))).join(', ')}</td>` +
+        `<td class="num gain">${fmtGain(o.maxGainPct)}</td>` +
+        `<td class="num">+${fmtMoney(c.amount * o.maxGainPct / 100, c.start)}</td>` +
+        `<td>${o.live ? '<b>en cours</b>' : 'terminée'}</td></tr>`;
+    }
+    mon.table.innerHTML = html;
+  }
+
+  // --- Alertes ---------------------------------------------------------------
+
+  mon.alerts.addEventListener('click', async () => {
+    if (alertsOn) { alertsOn = false; }
+    else {
+      if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+      alertsOn = true;
+      beep();
+    }
+    localStorage.setItem('convert-alerts', alertsOn ? '1' : '0');
+    if (monData) renderMonitor();
+  });
+
+  function notifyNew() {
+    const ids = new Set(monData.open.map((o) => o.id));
+    if (knownOpen) {
+      const fresh = monData.open.filter((o) => !knownOpen.has(o.id));
+      if (fresh.length && alertsOn) {
+        const o = fresh.sort((a, b) => b.maxGainPct - a.maxGainPct)[0];
+        const c = monData.config;
+        const title = `Opportunité ${fmtGain(o.maxGainPct)} (${o.type === 'single' ? 'une plateforme' : 'plateformes mélangées'})`;
+        const body = `${o.route.join(' → ')} · ${o.platforms.map(nameOf).join(', ')}\n` +
+          `${fmtMoney(c.amount, c.start)} → ${fmtMoney(c.amount * (1 + o.maxGainPct / 100), c.start)}`;
+        if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body });
+        beep();
+      }
+    }
+    knownOpen = ids;
+    document.title = (monData.open.length ? `(${monData.open.length}) ` : '') + 'Convert — arbitrage de devises';
+  }
+
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.08;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.18);
+    } catch (e) { /* son indisponible */ }
+  }
+
+  window.addEventListener('resize', () => monData && renderChart());
+
+  loadMonitor().then((ok) => {
+    refresh();
+    if (ok) setInterval(loadMonitor, 5000);
+  });
 })();

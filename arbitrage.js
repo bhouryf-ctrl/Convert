@@ -175,7 +175,41 @@
     return { assets, rates, info };
   }
 
-  const api = { applyFees, bestCycleFrom, bellmanFordNegativeCycle, simulate, buildMarket };
+  /**
+   * Meilleur tour depuis la devise `o.start` (nom, ex. 'EUR').
+   * o.cross = false : chaque plateforme est étudiée séparément (cas réaliste,
+   * tout se passe sur un seul compte) ; true : les plateformes sont mélangées.
+   * Retourne { market, cycle, group } ou null.
+   */
+  function bestOpportunity(quotes, o) {
+    const groups = o.cross ? [o.enabled] : o.enabled.map((p) => [p]);
+    let best = null;
+    for (const g of groups) {
+      if (!g.length) continue;
+      const market = buildMarket(quotes, { fees: o.fees, enabled: g, assets: o.assets });
+      const start = market.assets.indexOf(o.start);
+      if (start < 0) continue;
+      const cycle = bestCycleFrom(market.rates, start, o.hops);
+      if (cycle && (!best || cycle.factor > best.cycle.factor)) best = { market, cycle, group: g };
+    }
+    return best;
+  }
+
+  /** Version sérialisable d'un résultat de bestOpportunity. */
+  function describe(best) {
+    if (!best) return null;
+    const { market, cycle } = best;
+    const p = cycle.path;
+    const legs = [];
+    for (let i = 0; i + 1 < p.length; i++) {
+      legs.push({ from: market.assets[p[i]], to: market.assets[p[i + 1]], rate: market.rates[p[i]][p[i + 1]],
+        ...market.info[p[i]][p[i + 1]] });
+    }
+    return { factor: cycle.factor, gainPct: (cycle.factor - 1) * 100,
+      route: p.map((i) => market.assets[i]), platforms: [...new Set(legs.map((l) => l.platform))], legs };
+  }
+
+  const api = { applyFees, bestCycleFrom, bellmanFordNegativeCycle, simulate, buildMarket, bestOpportunity, describe };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Arbitrage = api;
 })(typeof window !== 'undefined' ? window : globalThis);

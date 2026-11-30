@@ -1,16 +1,24 @@
 /**
- * Serveur local : sert l'application et expose /api/quotes (cotations bid/ask
- * de plusieurs plateformes). Aucune dépendance, Node 18 ou plus.
+ * Serveur local : sert l'application, expose les cotations bid/ask de plusieurs
+ * plateformes et fait tourner la surveillance en continu (même page fermée).
+ * Aucune dépendance, Node 18 ou plus.
  *
  *   node server.js        puis ouvrir http://localhost:3000
+ *
+ *   GET  /api/quotes      cotations de l'instant
+ *   GET  /api/monitor     état de la surveillance, statistiques, historique
+ *   POST /api/config      modifie les réglages de surveillance (JSON)
  */
 'use strict';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { fetchAll } = require('./platforms.js');
+const { Monitor } = require('./monitor.js');
 
 const PORT = process.env.PORT || 3000;
+// Par défaut, seul cet ordinateur peut accéder au serveur (et modifier les réglages).
+const HOST = process.env.HOST || '127.0.0.1';
 const STATIC = {
   '/': ['index.html', 'text/html'],
   '/index.html': ['index.html', 'text/html'],
@@ -30,8 +38,35 @@ async function quotes() {
   return pending;
 }
 
+const monitor = new Monitor({ dataDir: path.join(__dirname, 'data'), fetchQuotes: quotes });
+
+const sendJson = (res, code, obj) => {
+  res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(obj));
+};
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (chunk) => {
+      data += chunk;
+      if (data.length > 10000) { reject(new Error('trop gros')); req.destroy(); }
+    });
+    req.on('end', () => resolve(data));
+    req.on('error', reject);
+  });
+}
+
 http.createServer(async (req, res) => {
   const url = req.url.split('?')[0];
+  if (url === '/api/monitor') return sendJson(res, 200, monitor.status());
+  if (url === '/api/config' && req.method === 'POST') {
+    try {
+      return sendJson(res, 200, monitor.setConfig(JSON.parse(await readBody(req))));
+    } catch (e) {
+      return sendJson(res, 400, { error: e.message });
+    }
+  }
   if (url === '/api/quotes') {
     try {
       const body = JSON.stringify(await quotes());
@@ -50,4 +85,8 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': `${file[1]}; charset=utf-8` });
     res.end(data);
   });
-}).listen(PORT, () => console.log(`Convert : http://localhost:${PORT}`));
+}).listen(PORT, HOST, () => {
+  console.log(`Convert : http://localhost:${PORT}`);
+  console.log(`Surveillance : un relevé toutes les ${monitor.config.intervalSec} s, données dans data/`);
+  monitor.start();
+});

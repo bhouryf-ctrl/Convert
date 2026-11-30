@@ -11,7 +11,7 @@ node server.js          # Node 18 ou plus, aucune dépendance
 puis ouvrez http://localhost:3000.
 
 Sans serveur, `index.html` s'ouvre aussi directement, mais seulement en mode simulation.
-Tests du moteur : `node test.js`.
+Tests : `node test.js && node test-monitor.js`.
 
 ## Données réelles : prix achat/vente de plusieurs plateformes
 
@@ -36,6 +36,39 @@ suppose que vous avez déjà des fonds sur chacune : un virement entre plateform
 du temps et coûte des frais, ce que l'application ne compte pas.
 
 Plateformes, frais et devises suivies se modifient dans `platforms.js`.
+
+## Surveillance continue
+
+Tant que `node server.js` tourne, le serveur relève les prix toutes les 10 s (réglable),
+**même si la page est fermée**, et calcule le meilleur tour avec **vos** frais, de deux façons :
+
+- **une seule plateforme** : le cas réaliste, tout se passe sur un même compte ;
+- **plateformes mélangées** : suppose des fonds déjà répartis sur chaque plateforme.
+
+Une **opportunité** est une période continue pendant laquelle un tour rapporte plus que
+le seuil choisi, frais déduits. La page affiche :
+
+- le nombre d'opportunités et la part des relevés gagnants ;
+- le meilleur gain net jamais vu, et celui de l'instant ;
+- un graphique du meilleur gain net minute par minute sur 24 h ;
+- l'historique : début, durée, meilleur tour, plateformes, gain sur le montant de référence.
+
+**Alertes** : bouton « Activer les alertes » (notification du navigateur + bip) quand une
+opportunité apparaît pendant que la page est ouverte. Le serveur l'écrit aussi dans sa console.
+
+Les réglages du panneau de gauche (frais, plateformes, devise de départ, conversions max) et
+ceux du panneau Surveillance sont enregistrés sur le serveur. Toutes les données sont dans
+`data/` (ignoré par git) :
+
+- `config.json` : vos réglages ;
+- `minutes.jsonl` : par minute, le nombre de relevés et le meilleur gain ;
+- `opportunities.jsonl` : une ligne par opportunité terminée.
+
+Supprimez `data/` pour repartir de zéro. Après un changement de frais, les anciennes
+opportunités ont été mesurées avec les anciens frais (chacune les garde dans le champ `fees`).
+
+Le serveur n'écoute que sur cet ordinateur (`127.0.0.1`). Pour l'ouvrir au réseau local :
+`HOST=0.0.0.0 node server.js` ; n'importe qui sur le réseau pourra alors modifier les réglages.
 
 ## Principe de l'algorithme
 
