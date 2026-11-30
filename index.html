@@ -22,12 +22,16 @@
       </label>
       <label>Source des taux
         <select id="mode">
+          <option value="live">Plateformes réelles (achat/vente)</option>
           <option value="sim">Simulation (marché bruité)</option>
-          <option value="live">Taux réels (open.er-api.com)</option>
         </select>
       </label>
-      <label>Frais / spread par conversion : <b id="feeVal"></b>
-        <input id="fee" type="range" min="0" max="0.5" step="0.01" value="0.05" />
+      <fieldset>
+        <legend>Plateformes et frais par ordre</legend>
+        <div id="platforms"></div>
+      </fieldset>
+      <label class="check" title="Suppose que vous avez déjà des fonds sur chaque plateforme : aucun virement entre elles pendant le cycle.">
+        <input id="cross" type="checkbox" /> Mélanger les plateformes dans un cycle
       </label>
       <label>Conversions max : <b id="hopsVal"></b>
         <input id="hops" type="range" min="2" max="6" step="1" value="4" />
@@ -45,7 +49,7 @@
     </section>
 
     <section class="panel wide">
-      <h2>Taux à l'instant T <span class="muted">(ligne → colonne, frais inclus)</span></h2>
+      <h2>Taux à l'instant T <span class="muted">(1 unité de la ligne → colonne, frais inclus, meilleure plateforme)</span></h2>
       <div class="scroll"><table id="matrix"></table></div>
     </section>
   </main>

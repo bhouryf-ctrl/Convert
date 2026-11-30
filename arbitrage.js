@@ -132,7 +132,50 @@
     return { steps, final: current, profit: current - amount };
   }
 
-  const api = { applyFees, bestCycleFrom, bellmanFordNegativeCycle, simulate };
+  /**
+   * Construit le graphe à partir de cotations achat/vente.
+   *
+   * quotes : [{ platform, base, quote, bid, ask }]
+   *   - bid = prix auquel la plateforme vous ACHÈTE 1 base (vous vendez)
+   *   - ask = prix auquel elle vous VEND 1 base (vous achetez)
+   * Pour la paire BTC/EUR : BTC → EUR rapporte `bid` EUR par BTC,
+   * EUR → BTC rapporte `1/ask` BTC par EUR. Les frais taker de la plateforme
+   * sont déduits de chaque conversion.
+   *
+   * opts.fees   : { [platform]: pourcentage }
+   * opts.enabled: liste des plateformes à utiliser (toutes si absent)
+   * opts.assets : ordre imposé des devises (optionnel)
+   *
+   * Si plusieurs plateformes cotent la même conversion, on garde la meilleure.
+   * Retourne { assets, rates, info } où info[i][j] décrit l'ordre à passer.
+   */
+  function buildMarket(quotes, opts = {}) {
+    const fees = opts.fees || {};
+    const enabled = opts.enabled ? new Set(opts.enabled) : null;
+    const usable = quotes.filter((q) => q.bid > 0 && q.ask > 0 && q.ask >= q.bid &&
+      (!enabled || enabled.has(q.platform)));
+
+    let assets = opts.assets ? opts.assets.slice() : [];
+    for (const q of usable) for (const a of [q.base, q.quote]) if (!assets.includes(a)) assets.push(a);
+    const idx = new Map(assets.map((a, i) => [a, i]));
+    const n = assets.length;
+    const rates = Array.from({ length: n }, () => new Array(n).fill(0));
+    const info = Array.from({ length: n }, () => new Array(n).fill(null));
+
+    const offer = (from, to, rate, detail) => {
+      if (rate > rates[from][to]) { rates[from][to] = rate; info[from][to] = detail; }
+    };
+    for (const q of usable) {
+      const b = idx.get(q.base), c = idx.get(q.quote);
+      if (b === undefined || c === undefined || b === c) continue;
+      const k = 1 - (fees[q.platform] || 0) / 100;
+      offer(b, c, q.bid * k, { platform: q.platform, side: 'sell', pair: `${q.base}/${q.quote}`, price: q.bid });
+      offer(c, b, (1 / q.ask) * k, { platform: q.platform, side: 'buy', pair: `${q.base}/${q.quote}`, price: q.ask });
+    }
+    return { assets, rates, info };
+  }
+
+  const api = { applyFees, bestCycleFrom, bellmanFordNegativeCycle, simulate, buildMarket };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Arbitrage = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -42,3 +42,12 @@ table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size
 th, td { padding: 4px 10px; border-bottom: 1px solid var(--line); text-align: right; }
 td.on { background: color-mix(in srgb, var(--gain) 20%, transparent); font-weight: 700; }
 @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0; }
+legend { font-size: 14px; padding: 0 4px; }
+.plat { display: grid; grid-template-columns: 1fr 70px; align-items: center; gap: 6px; font-size: 14px; margin: 4px 0; }
+.plat label { display: flex !important; flex-direction: row !important; align-items: center; gap: 6px; }
+.plat input[type=number] { width: 70px; padding: 3px 6px; }
+.plat .err { grid-column: 1 / -1; color: var(--loss); font-size: 12px; margin-top: -4px; }
+.plat small { color: var(--muted); }
+td small { color: var(--muted); font-size: 10px; margin-left: 2px; }
+#steps li small { color: var(--muted); }
