@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruban & Craie, tailleur</title>
+<link href="fonts.css" rel="stylesheet">
+<style>
+/* VOICE: maison de tailleur parisienne, calme, précise, généreuse en air.
+   IDEA: l'atelier lui-même — mannequin, ruban jaune, craie bleue, liasse d'échantillons.
+   PICTURE: un mannequin habillé d'une veste dont le tissu change, ruban drapé, échantillons en éventail.
+   COLOUR and TYPE: bordeaux profond en grands aplats, papier blanc, craie bleue, jaune ruban en touche ; Cormorant Garamond + DM Sans.
+   LAYOUT: bandeau héros plein cadre, sections en bandes alternées, configurateur et espace tailleur dans le même habit. */
+:root{color-scheme:light dark;--bg:light-dark(#fbf9f6,#141215);--alt:light-dark(#f3eee8,#1b181c);--card:light-dark(#fff,#211d22);--ink:light-dark(#1c1a1f,#efeae6);--mute:light-dark(#67616b,#a9a2a8);--line:light-dark(#e5dfd8,#35303a);--ox:light-dark(#4a1424,#3a0f1c);--ox2:light-dark(#5d1b2e,#4a1424);--oxi:#f5e8eb;--chalk:light-dark(#2f6fdb,#7aa7f5);--tape:#e2bf4a;--ok:light-dark(#1d7a4a,#5fcf91)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Jost,"Futura",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Bodoni Moda",Didot,Georgia,serif;font-weight:500;letter-spacing:-.01em;line-height:1.05;text-wrap:balance;margin:0}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+.band{padding-block:clamp(48px,7vw,96px)}
+.det h3,.ws h3{font-size:24px;margin:24px 0 8px}
+.ws>div>h2,.wrap>h2{font-size:38px}
+.band.alt{background:var(--alt)}
+/* en-tête */
+.hd{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hd .wrap{display:flex;align-items:center;gap:20px;min-height:68px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:500 24px "Bodoni Moda",Didot,serif;white-space:nowrap}.logo em{font-style:italic;font-weight:400;color:var(--chalk)}
+.logo svg{width:30px;height:30px}
+.menu{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
+.menu a{text-decoration:none;padding:10px 12px;border-radius:8px;font-size:15px;color:var(--mute);min-height:44px;display:flex;align-items:center}
+.menu a:hover,.menu a[aria-current]{color:var(--ink)}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border:0;border-radius:99px;padding:12px 24px;font:600 16px Jost,sans-serif;cursor:pointer;min-height:48px;background:var(--ox);color:var(--oxi);white-space:nowrap}
+.cta.light{background:var(--oxi);color:#4a1424}.cta.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+@media(max-width:760px){.hd{background:var(--bg);backdrop-filter:none}.hd .wrap{gap:4px 12px;flex-wrap:wrap}.logo{font-size:20px}.logo svg{width:24px;height:24px}.menu{order:3;width:100%;margin:0 0 4px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.menu a{flex:none;padding:8px 10px}.hd .cta{margin-left:auto;padding:8px 16px;min-height:44px;font-size:14px}}
+/* héros */
+.hero{background:var(--ox);color:var(--oxi);overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(40px,6vw,80px)}
+.hero h1{font-size:clamp(42px,5.6vw,76px);line-height:1;font-weight:500}
+.hero h1 em{font-style:italic;font-weight:400;color:#f0c9d2}
+.hero p.lede{font-size:19px;max-width:34em;opacity:.88;margin:22px 0 30px}
+.hero .acts{display:flex;gap:12px;flex-wrap:wrap}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px;padding-top:24px;border-top:1px solid rgba(245,232,235,.22)}
+.facts b{display:block;font:500 26px "Bodoni Moda",Didot,serif;white-space:nowrap}.facts span{font-size:14px;opacity:.8}
+.stage{position:relative;aspect-ratio:600/560;width:min(100%,620px);margin:0 auto}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.book{position:absolute;left:50%;top:36%;width:38%;aspect-ratio:4/5}
+.book>div{position:absolute;inset:0;border-radius:2px;box-shadow:0 18px 30px -10px rgba(0,0,0,.55);transform-origin:30% 100%;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100%;transition:background .9s}
+.tag{position:absolute;left:8%;top:9%;background:#fbf7ef;color:#1c1a1f;padding:6px 10px 6px 14px;font:500 12.5px/1.3 Jost,sans-serif;box-shadow:0 4px 10px rgba(0,0,0,.25);border-radius:2px;max-width:88%;white-space:nowrap}
+.tag::before{content:"";position:absolute;left:5px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:#4a1424}
+.tag b{display:block;font:italic 500 14px "Bodoni Moda",serif}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.stage{width:min(100%,380px)}}
+@media(max-width:600px){.facts b{font-size:24px}.hero p.lede{font-size:17px}}
+/* sections */
+.kick{font-size:15px;color:var(--chalk);font-weight:600;margin:0 0 10px}
+.sh{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:34px}
+.sh h2{font-size:clamp(32px,3.8vw,46px);max-width:16em}.sh p{max-width:30em;color:var(--mute);margin:0}
+.how{padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;counter-reset:s}
+.how li{list-style:none;border-top:1.5px solid var(--ink);padding-top:18px}
+.how svg{width:46px;height:46px;stroke:var(--ox);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-bottom:12px}
+:root[data-theme=dark] .how svg{stroke:var(--oxi)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .how svg{stroke:var(--oxi)}}
+.how h3{font-size:21px;margin-bottom:6px}.how p{margin:0;color:var(--mute)}
+.how ol{padding:0;margin:0;display:contents}
+@media(max-width:860px){.how{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.how{grid-template-columns:minmax(0,1fr)}}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:26px 22px 22px;text-align:left;cursor:pointer;color:var(--ink);font:inherit;display:grid;gap:4px;transition:transform .25s,box-shadow .25s}
+.col:hover{transform:translateY(-3px);box-shadow:0 18px 40px -20px rgba(40,10,20,.35)}
+.col .jk{width:58%;margin:34px auto 22px;filter:drop-shadow(0 14px 14px rgba(40,10,20,.22))}
+.col h3{font-size:25px}.col span{color:var(--mute);font-size:15px}.col b{font-weight:600;margin-top:8px;white-space:nowrap}
+@media(max-width:860px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.cols{grid-template-columns:minmax(0,1fr)}}
+.rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
+.rail figure{flex:0 0 200px;scroll-snap-align:start;margin:0}
+.rail .sw{height:250px;border-radius:2px;margin:0 0 14px;box-shadow:0 14px 24px -14px rgba(0,0,0,.5);-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+.rail figcaption b{display:block;font-weight:600}.rail figcaption span{font-size:14px;color:var(--mute)}
+.railnav{display:flex;gap:8px}.railnav button{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--ink);background:none;color:var(--ink);font-size:20px;cursor:pointer}
+.sf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.sf .big{font:italic 400 clamp(24px,2.6vw,32px)/1.3 "Bodoni Moda",Didot,serif;margin:0 0 22px}
+.sf ul{list-style:none;padding:0;margin:0;display:grid;gap:18px}
+.sf li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px}
+.sf li i{font:italic 400 30px "Bodoni Moda",Didot,serif;color:var(--chalk)}
+.sf li b{display:block}.sf li span{color:var(--mute)}
+.plate{background:#efe5d3 linear-gradient(#0000 19px,#d9cbb4 19px 20px) 0 0/20px 20px,linear-gradient(90deg,#0000 19px,#d9cbb4 19px 20px) 0 0/20px 20px;border-radius:2px;padding:28px;color:#1c1a1f;box-shadow:0 24px 50px -24px rgba(40,10,20,.45);transform:rotate(-1.5deg)}
+.plate svg{width:100%;height:auto;display:block}
+@media(max-width:860px){.sf{grid-template-columns:minmax(0,1fr)}}
+.tarifs{width:100%;border-collapse:collapse;font-size:17px}
+.tarifs td{padding:18px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.tarifs td:first-child{font:500 22px "Bodoni Moda",Didot,serif;width:32%}
+.tarifs td.n{text-align:right;white-space:nowrap;font-weight:600}
+.tarifs small{display:block;color:var(--mute);font-size:14px}
+@media(max-width:600px){.tarifs td:first-child{font-size:22px;width:auto}.tarifs .d{display:none}}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;padding:20px 0;font:500 20px "Bodoni Moda",Didot,serif;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::after{content:"+";font-family:Jost;font-weight:400;color:var(--chalk)}.faq details[open] summary::after{content:"–"}
+.faq p{margin:0 0 20px;color:var(--mute);max-width:44em}
+.contact{background:var(--ox);color:var(--oxi)}
+.contact .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:center}
+.contact h2{font-size:clamp(34px,4vw,52px)}
+.contact dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 20px;margin:0}.contact dt{opacity:.7}.contact dd{margin:0}
+@media(max-width:760px){.contact .wrap{grid-template-columns:minmax(0,1fr)}}
+.ft{padding:28px 0;font-size:14px;color:var(--mute)}.ft .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.ft a{color:var(--mute)}
+.pframe{overflow:hidden;border-radius:2px;background:var(--alt)}.pframe img{display:block;width:100%;height:100%;object-fit:cover}
+.hero-ph{aspect-ratio:4/5;width:min(100%,500px);margin:0 auto;box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
+.cat-ph{aspect-ratio:4/5;margin:-26px -22px 18px}
+.sf-ph{aspect-ratio:4/5;box-shadow:0 24px 50px -24px rgba(40,10,20,.45)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.slot{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:12px;display:grid;gap:4px;align-content:start}
+.slot .th{aspect-ratio:4/3;border-radius:2px;background:var(--alt);display:grid;place-items:center;color:var(--mute);font-size:13px;margin-bottom:6px}
+.slot small{color:var(--mute);font-size:13px}.sa{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sa .btn{font-size:14px;padding:8px 14px;display:inline-flex;align-items:center}
+.cartl{display:flex;align-items:center;gap:4px;text-decoration:none;min-height:44px;padding:0 6px;font-weight:600}
+.cartl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.cartl span{background:var(--ox);color:var(--oxi);border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;padding:0 6px}
+.trust{background:var(--card);border-bottom:1px solid var(--line)}
+.trust .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding-block:20px}
+.trust div div,.trust .wrap>div{display:flex;gap:10px;align-items:center;font-size:15px}
+.trust svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--chalk);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:860px){.trust .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* configurateur en plein écran */
+.cfgw{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}
+.stagec{position:sticky;top:69px;height:calc(100vh - 69px);min-height:520px;background:radial-gradient(ellipse at 50% 42%,light-dark(#ffffff,#2a2529),light-dark(#e9e2d9,#151316) 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:84px 24px 90px;overflow:hidden}
+.stagec .cats{position:absolute;top:18px;left:20px;right:20px;margin:0}
+.jk.big{width:min(68%,440px);margin:0;filter:drop-shadow(0 30px 30px rgba(30,10,15,.28))}
+.chip{position:absolute;left:20px;bottom:20px;display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 18px 6px 6px;font-size:14px;max-width:calc(100% - 40px)}
+.chip b{display:block;font-weight:600}.chip .dot{width:40px;height:40px;border-radius:50%;flex:none}
+.panel{border-left:1px solid var(--line);min-height:calc(100vh - 69px);display:flex;flex-direction:column}
+.ptabs{display:flex;position:sticky;top:69px;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
+.ptabs button{flex:1;border:0;background:none;border-bottom:3px solid transparent;padding:16px 8px;font:500 16px Jost,sans-serif;color:var(--mute);cursor:pointer;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px}
+.ptabs button i{font:italic 400 18px "Bodoni Moda",serif}
+.ptabs button[aria-selected=true]{color:var(--ink);border-color:var(--ox)}
+.ptabs em{font-style:normal;background:#b3261e;color:#fff;border-radius:99px;font-size:12px;padding:0 7px}
+.pbody{padding:24px clamp(16px,2.5vw,32px) 40px;flex:1}
+.pk{font:500 21px "Bodoni Moda",serif;margin:26px 0 12px}
+.pbar{position:sticky;bottom:0;z-index:3;background:var(--card);border-top:1px solid var(--line);padding:12px clamp(16px,2.5vw,32px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pt small{display:block;color:var(--mute);font-size:13px}.pt b{font:600 26px "Bodoni Moda",serif;white-space:nowrap}
+.pba{display:flex;gap:8px;flex-wrap:wrap}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.mopt{border:1.5px solid var(--line);background:var(--card);border-radius:4px;padding:12px;text-align:left;cursor:pointer;color:var(--ink);font:inherit;min-height:44px}
+.mopt[aria-pressed=true]{border-color:var(--ox);box-shadow:0 0 0 3px color-mix(in srgb,var(--ox) 16%,transparent)}.mopt b{display:block}.mopt small{color:var(--mute);font-size:13px}
+.fil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}.fil label{font-size:13px;color:var(--mute)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:14px 10px;margin-top:10px}
+.fcard{position:relative;display:grid;gap:2px;font-size:14px}.fcard b{font-weight:500;line-height:1.3}
+.fsw{aspect-ratio:1;border:0;border-radius:4px;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);margin-bottom:6px}
+.fcard.on .fsw{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ox)}
+.finfo{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#1c1a1f;font:italic 600 15px "Bodoni Moda",serif;cursor:pointer}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.sopt{border:1.5px solid var(--line);background:var(--card);border-radius:4px;padding:10px;cursor:pointer;color:var(--ink);font:inherit;font-size:14px;text-align:center;display:grid;gap:4px;justify-items:center;min-height:52px;align-content:center}
+.sopt[aria-pressed=true]{border-color:var(--ox);box-shadow:0 0 0 3px color-mix(in srgb,var(--ox) 16%,transparent)}
+.sopt small{color:var(--mute);font-size:12px}.jk.mini{width:84px;margin:0 auto 4px}
+.lin{width:44px;height:44px;border-radius:50%;box-shadow:inset 0 -8px 12px rgba(0,0,0,.25)}
+.est{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:18px;margin-bottom:8px}
+.panel .mes{grid-template-columns:minmax(0,150px) minmax(0,1fr)}.panel .fig{top:140px}
+.mod-bg{position:fixed;inset:0;z-index:50;background:rgba(20,10,14,.55);display:grid;place-items:center;padding:16px}
+.mod{position:relative;background:var(--card);color:var(--ink);border-radius:4px;max-width:760px;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden;max-height:calc(100vh - 32px)}
+.mod-sw{min-height:320px}.mod-t{padding:28px;overflow:auto}.mod-t h2{font-size:30px;margin-bottom:14px}
+.mod dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 16px;font-size:15px}.mod dt{color:var(--mute)}.mod dd{margin:0}
+.mod-p{margin:0 0 14px}.mod-p b{font:600 26px "Bodoni Moda",serif}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#1c1a1f;font-size:26px;cursor:pointer;z-index:1}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:40;background:#1c1a1f;color:#fff;padding:12px 18px;border-radius:99px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.3);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+.toast a{color:#f0c9d2}
+@media(max-width:860px){.cfgw{grid-template-columns:minmax(0,1fr)}.stagec{position:relative;top:0;height:auto;min-height:0;padding:70px 16px 76px}.jk.big{width:min(62%,300px)}.panel{border-left:0;min-height:0}.ptabs{top:0}.hd{position:relative}.panel .fig{position:static}}
+@media(max-width:860px){.chip{position:static;margin-top:14px;font-size:13px}.stagec{padding-bottom:16px}}
+@media(max-width:520px){.hd .cta{display:none}.cartl{margin-left:auto}.chip .dot{width:32px;height:32px}}
+@media(max-width:520px){.fil{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mod{grid-template-columns:minmax(0,1fr)}.mod-sw{min-height:180px}.panel .mes{grid-template-columns:minmax(0,1fr)}.panel .fig{max-width:180px;margin:0 auto}}
+.g3w{position:relative;align-self:stretch;flex:1 1 auto;min-height:0;display:grid;place-items:center}
+.g3d{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}.g3d:active{cursor:grabbing}
+.g3c{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);white-space:nowrap}
+.rb{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
+@media(max-width:860px){.g3w{width:100%;height:min(64vh,520px);flex:none}.g3c{bottom:0}}
+/* panier */
+.cartg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:32px;align-items:start}
+.ci{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px;margin-bottom:12px}
+.ci .jk{width:100%;margin:0}.ci h3{font-size:22px}.ci p{margin:2px 0}
+.cia{display:flex;gap:14px;margin-top:6px}.lnk{background:none;border:0;padding:8px 0;color:var(--chalk);font:500 15px Jost,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+a.lnk{display:inline-flex;align-items:center}
+.msum{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:12px 16px;margin:4px 0 8px}
+.msum span{color:var(--mute)}
+.sum2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:0;font-size:15px}.sum2 dt{color:var(--mute)}.sum2 dd{margin:0;text-align:right}
+.aside label{margin-top:10px}
+.art{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;align-items:start;border-top:1px solid var(--line);padding:14px 0}.art .jk{width:100%;margin:0}
+@media(max-width:860px){.cartg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.ci{grid-template-columns:80px minmax(0,1fr)}.ci>.price{grid-column:2}.art{grid-template-columns:80px minmax(0,1fr)}}
+/* configurateur et espace tailleur */
+.page-h{background:var(--ox);color:var(--oxi);padding:clamp(28px,4vw,48px) 0}
+.page-h h1{font-size:clamp(34px,4.4vw,54px)}.page-h p{margin:8px 0 0;opacity:.85}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:28px}
+.steps button{flex:1 1 140px;border:0;background:none;border-bottom:3px solid var(--line);color:var(--mute);padding:10px 4px;text-align:left;font:500 15px Jost,sans-serif;cursor:pointer;min-height:44px}
+.steps button[aria-current]{border-color:var(--ox);color:var(--ink)}.steps button.done{color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:36px;align-items:start}
+.aside{position:sticky;top:88px;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:22px}
+.cfg h2{font-size:34px;margin-bottom:6px}.cfg h3{font-size:24px;margin:26px 0 10px}
+.lead{color:var(--mute);margin:0 0 18px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.opt{border:1.5px solid var(--line);background:var(--card);border-radius:4px;padding:12px;text-align:left;cursor:pointer;color:var(--ink);font:inherit;min-height:44px}
+.opt[aria-pressed=true]{border-color:var(--ox);box-shadow:0 0 0 3px color-mix(in srgb,var(--ox) 18%,transparent)}
+.opt b{display:block;font-weight:600}.opt small{color:var(--mute);font-size:13px}
+.sw{height:84px;border-radius:3px;margin-bottom:10px;box-shadow:inset 0 -18px 24px rgba(0,0,0,.18)}
+.price{white-space:nowrap;font-weight:600}
+label{display:block;font-weight:500;font-size:15px}
+input,select,textarea{width:100%;font:16px Jost,sans-serif;padding:11px 12px;border:1.5px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);margin-top:5px;min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--chalk);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.mes{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:24px;align-items:start}
+.fig{position:sticky;top:88px;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:12px}
+.fig svg{width:100%;height:auto;display:block}
+.body{fill:light-dark(#ece6df,#2d2a30);stroke:light-dark(#cfc6bb,#4a4550)}
+.mk{stroke:var(--chalk);stroke-width:3;fill:none;stroke-dasharray:6 4;opacity:.16;transition:opacity .2s}.mk.on{opacity:1}
+.mfield{border:1px solid var(--line);border-radius:4px;padding:12px 14px;background:var(--card)}.mfield.on{border-color:var(--chalk)}
+.mfield .u{display:flex;align-items:center;gap:8px}.mfield .u span{color:var(--mute);white-space:nowrap}
+.tip{font-size:14px;color:var(--mute);margin:6px 0 0;display:none}.mfield.on .tip{display:block}
+.warn{color:#b3261e;font-size:14px;margin:6px 0 0}
+.mlist{display:grid;gap:10px}
+.note{background:color-mix(in srgb,var(--chalk) 9%,var(--card));border-radius:4px;padding:14px 16px;font-size:15px;margin-bottom:16px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:500;margin:6px 0 16px;cursor:pointer}.chk input{width:22px;min-height:22px;margin:0}
+.nav2{display:flex;justify-content:space-between;gap:10px;margin-top:28px;flex-wrap:wrap}
+.btn{border:0;border-radius:99px;padding:12px 22px;font:600 16px Jost,sans-serif;cursor:pointer;min-height:44px;background:var(--line);color:var(--ink)}
+.btn.p{background:var(--ox);color:var(--oxi)}
+.jk{position:relative;width:min(100%,240px);margin:0 auto 14px;aspect-ratio:200/220}
+.jk>*{position:absolute;inset:0;width:100%;height:100%}
+.jk>.hang{inset:auto 0 100% 0;height:auto;overflow:visible}
+.shade{background:linear-gradient(100deg,rgba(255,255,255,.18),rgba(255,255,255,0) 32%,rgba(0,0,0,0) 62%,rgba(0,0,0,.3)),radial-gradient(ellipse at 50% -10%,rgba(255,255,255,.14),transparent 60%);pointer-events:none}
+.cloth{transition:background .8s}
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+.cats button{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 16px;font:500 15px Jost,sans-serif;cursor:pointer;min-height:44px}
+.cats button[aria-pressed=true]{background:var(--ox);color:var(--oxi);border-color:var(--ox)}
+.sum dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}.sum dt{color:var(--mute)}.sum dd{margin:0;text-align:right}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.total b{font:600 28px "Bodoni Moda",Didot,serif}
+.small{font-size:13px;color:var(--mute)}
+.done-card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:28px}.done-card h2{font-size:40px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n{text-align:right;white-space:nowrap}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--line)}
+.pill.Nouvelle{background:color-mix(in srgb,var(--chalk) 22%,transparent)}.pill.Livrée{background:color-mix(in srgb,var(--ok) 22%,transparent)}
+.ws{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;align-items:start}
+.ws h2{font-size:38px}
+.ol{display:grid;gap:8px}
+.oc{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;width:100%}
+.oc[aria-pressed=true]{border-color:var(--ox)}.oc .s{width:44px;height:44px;border-radius:3px}.oc small{color:var(--mute);display:block}
+.det{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:24px}
+.dhead{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.filters input{flex:1 1 160px}.filters select{flex:0 1 160px}
+.empty{color:var(--mute);padding:30px;text-align:center;border:1.5px dashed var(--line);border-radius:4px}
+.demo{background:light-dark(#fff4d6,#3a3018);color:var(--ink);font-size:14px;padding:8px max(5vw,16px)}
+@media(max-width:860px){.grid,.ws{grid-template-columns:minmax(0,1fr)}.aside{position:static}}
+@media(max-width:600px){.mes{grid-template-columns:minmax(0,1fr)}.fig{position:static;max-width:220px;margin:0 auto}.cfg h2{font-size:31px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="hd"><div class="wrap">
+ <a class="logo" href="#accueil" aria-label="Ruban & Craie, accueil"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M4 26 L15 4 L26 26 Z" fill="var(--chalk)"/><path d="M2 20 Q15 12 28 20" stroke="var(--tape)" stroke-width="4" fill="none"/></svg><span>Ruban <em>&amp;</em> Craie</span></a>
+ <nav class="menu" aria-label="Navigation"><a href="#collections">Collections</a><a href="#etoffes">Étoffes</a><a href="#savoir-faire">Savoir-faire</a><a href="#tarifs">Tarifs</a><a href="#contact">Atelier</a></nav>
+ <a class="cartl" href="#panier" aria-label="Panier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z M9 8V6a3 3 0 0 1 6 0v2"/></svg><span id="cartN">0</span></a>
+ <a class="cta" href="#commande">Créer mon costume</a>
+</div></header>
+<div class="demo" id="demo" hidden>Mode démonstration : les commandes ne sont pas enregistrées. Commandes d'exemple affichées dans l'espace tailleur.</div>
+<main>
+<div id="vHome"></div>
+<section id="vCmd" hidden></section>
+<section id="vCart" hidden></section>
+<section id="vAt" hidden></section>
+</main>
+<footer class="ft"><div class="wrap"><span>© 2026 Ruban & Craie · Tailleur sur mesure</span><span>Nom, coordonnées, tarifs et délais d'exemple, à adapter · <a href="#atelier">Espace tailleur</a></span></div></footer>
+<script>
+{
+const FAB=[
+ {id:'marine',t:'c',n:'Laine Super 120s marine',d:'Toutes saisons · 260 g/m²',p:690,c:'repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 2px,transparent 2px 4px),#1f2a44'},
+ {id:'anthra',t:'c',n:'Flanelle anthracite',d:'Hiver · 320 g/m²',p:740,c:'repeating-linear-gradient(-30deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),#45474c'},
+ {id:'galles',t:'c',n:'Prince de Galles gris',d:'Toutes saisons · 280 g/m²',p:790,c:'repeating-linear-gradient(90deg,rgba(40,40,46,.55) 0 3px,transparent 3px 9px,rgba(40,40,46,.3) 9px 11px,transparent 11px 22px),repeating-linear-gradient(0deg,rgba(40,40,46,.55) 0 3px,transparent 3px 9px,rgba(40,40,46,.3) 9px 11px,transparent 11px 22px),#a9a9ad'},
+ {id:'tennis',t:'c',n:'Rayure tennis charbon',d:'Toutes saisons · 270 g/m²',p:760,c:'repeating-linear-gradient(90deg,#2b2d33 0 13px,#b9bac0 13px 14px)'},
+ {id:'tweed',t:'c',n:'Tweed chevrons brun',d:'Hiver · 400 g/m²',p:820,c:'repeating-linear-gradient(60deg,#6b5640 0 4px,#80694f 4px 8px),#6b5640'},
+ {id:'lin',t:'c',n:'Lin sable',d:'Été · 230 g/m²',p:640,c:'repeating-linear-gradient(0deg,rgba(255,255,255,.12) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 1px,transparent 1px 3px),#c9b99a'},
+ {id:'velours',t:'c',n:'Velours bordeaux',d:'Cérémonie · 380 g/m²',p:880,c:'radial-gradient(circle at 30% 20%,#7a2a3c,#4a1424 70%)'},
+ {id:'noir',t:'c',n:'Grain de poudre noir',d:'Soirée · 270 g/m²',p:820,c:'repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),#15151a'},
+ {id:'popeline',t:'s',n:'Popeline blanche',d:'Coton 100 % · 2 plis',p:129,c:'repeating-linear-gradient(90deg,rgba(0,0,0,.03) 0 1px,transparent 1px 3px),#f7f7f4'},
+ {id:'oxford',t:'s',n:'Oxford bleu ciel',d:'Coton tissé panier',p:139,c:'repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 1px,transparent 1px 3px),#a9c4e4'},
+ {id:'bengale',t:'s',n:'Rayure bengale bleue',d:'Coton · rayure 3 mm',p:149,c:'repeating-linear-gradient(90deg,#3d6fb6 0 5px,#f4f6fa 5px 10px)'},
+ {id:'vichy',t:'s',n:'Vichy marine',d:'Coton · décontracté',p:139,c:'repeating-linear-gradient(90deg,rgba(31,42,68,.55) 0 6px,transparent 6px 12px),repeating-linear-gradient(0deg,rgba(31,42,68,.55) 0 6px,transparent 6px 12px),#eef0f5'},
+ {id:'linblanc',t:'s',n:'Lin blanc',d:'Été · léger',p:159,c:'repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px),#f1eee6'},
+ {id:'drap',t:'m',n:'Drap de laine marine',d:'Hiver · 560 g/m²',p:890,c:'repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 2px,transparent 2px 5px),#1c2438'},
+ {id:'camel',t:'m',n:'Laine et cachemire camel',d:'Hiver · 480 g/m²',p:1190,c:'radial-gradient(circle at 30% 20%,#c9a274,#a87f50 75%)'},
+ {id:'mchevron',t:'m',n:'Chevrons gris',d:'Hiver · 520 g/m²',p:950,c:'repeating-linear-gradient(60deg,#5d5f64 0 4px,#74767b 4px 8px)'}];
+const NOISE=`url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27140%27 height=%27140%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.9%27 numOctaves=%272%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .32 0%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27/%3E%3C/svg%3E')`;
+FAB.forEach(f=>{f.c=`url('fab/${f.id}.jpg') center/cover no-repeat,`+NOISE+','+f.c;f.c0=f.c});
+const ATTR={marine:['Bleu','Uni','Toutes saisons','Laine 100 %, Super 120s'],anthra:['Gris','Uni','Hiver','Laine cardée 100 %'],galles:['Gris','Carreaux','Toutes saisons','Laine 100 %'],tennis:['Gris','Rayures','Toutes saisons','Laine 100 %'],tweed:['Brun','Chevrons','Hiver','Laine 100 %'],lin:['Beige','Uni','Été','Lin 100 %'],velours:['Rouge','Uni','Hiver','Velours de coton'],noir:['Noir','Uni','Toutes saisons','Laine 100 %'],popeline:['Blanc','Uni','Toutes saisons','Coton 100 %'],oxford:['Bleu','Uni','Toutes saisons','Coton 100 %'],bengale:['Bleu','Rayures','Toutes saisons','Coton 100 %'],vichy:['Bleu','Carreaux','Été','Coton 100 %'],linblanc:['Blanc','Uni','Été','Lin 100 %'],drap:['Bleu','Uni','Hiver','Laine 100 %'],camel:['Beige','Uni','Hiver','Laine 70 %, cachemire 30 %'],mchevron:['Gris','Chevrons','Hiver','Laine 100 %']};
+FAB.forEach(f=>{[f.col,f.mot,f.sai,f.comp]=ATTR[f.id]});
+const CAT=[{id:'costumes',n:'Costumes',d:'Deux pièces, trois pièces, smoking',f:'galles'},{id:'vestes',n:'Vestes',d:'Veste de costume, blazer décontracté',f:'tweed'},{id:'pantalons',n:'Pantalons',d:'Taille classique ou taille haute',f:'anthra'},{id:'gilets',n:'Gilets',d:'À porter seul ou sous la veste',f:'velours'},{id:'chemises',n:'Chemises',d:'Habillées ou décontractées',f:'bengale'},{id:'manteaux',n:'Manteaux',d:'Pardessus et caban',f:'camel'}];
+// pc : pièces (v veste, p pantalon, g gilet, ch chemise, mt manteau) ; t : famille de tissu ; k : coefficient sur le prix du tissu
+const MOD=[
+ {id:'2p',cat:'costumes',n:'Costume 2 pièces',d:'Veste + pantalon',t:'c',k:1,pc:['v','p']},
+ {id:'3p',cat:'costumes',n:'Costume 3 pièces',d:'Veste + gilet + pantalon',t:'c',k:1.28,pc:['v','g','p']},
+ {id:'smok',cat:'costumes',n:'Smoking',d:'Revers en satin, galon au pantalon',t:'c',k:1.35,pc:['v','p']},
+ {id:'ve',cat:'vestes',n:'Veste de costume',d:'Structurée, épaulettes légères',t:'c',k:.62,pc:['v']},
+ {id:'blazer',cat:'vestes',n:'Blazer décontracté',d:'Non doublé, épaules naturelles',t:'c',k:.56,pc:['v']},
+ {id:'pant',cat:'pantalons',n:'Pantalon de costume',d:'Taille classique',t:'c',k:.38,pc:['p']},
+ {id:'pantH',cat:'pantalons',n:'Pantalon taille haute',d:'À pinces, coupe ample',t:'c',k:.42,pc:['p']},
+ {id:'gilet',cat:'gilets',n:'Gilet de costume',d:'Droit, à porter seul ou avec veste',t:'c',k:.28,pc:['g']},
+ {id:'chH',cat:'chemises',n:'Chemise habillée',d:'Pour costume et cravate',t:'s',k:1,pc:['ch']},
+ {id:'chD',cat:'chemises',n:'Chemise décontractée',d:'Pans arrondis, portée dehors ou dedans',t:'s',k:.95,pc:['ch']},
+ {id:'pard',cat:'manteaux',n:'Pardessus',d:'Long, sous le genou',t:'m',k:1,pc:['mt']},
+ {id:'caban',cat:'manteaux',n:'Caban',d:'Court, croisé, mi-cuisse',t:'m',k:.9,pc:['mt']}];
+const MES=[
+ {k:'cou',n:'Tour de cou',min:32,max:52,pc:'ch',tip:'Ruban à la base du cou, là où se pose le col de chemise. Glissez un doigt sous le ruban.',sh:'<ellipse cx="100" cy="70" rx="13" ry="4"/>'},
+ {k:'carrure',n:'Carrure dos',min:36,max:58,pc:'v ch mt',tip:"D'une pointe d'épaule à l'autre, en passant par le haut du dos. Mesure prise par une autre personne.",sh:'<path d="M62 86 Q100 78 138 86"/>'},
+ {k:'poitrine',n:'Tour de poitrine',min:80,max:150,pc:'v g ch mt',tip:'Ruban horizontal sous les aisselles, à la partie la plus forte de la poitrine. Respirez normalement.',sh:'<ellipse cx="100" cy="115" rx="41" ry="6"/>'},
+ {k:'taille',n:'Tour de taille',min:60,max:150,pc:'v p g ch mt',tip:"Au niveau du nombril, sans rentrer le ventre.",sh:'<ellipse cx="100" cy="160" rx="35" ry="5"/>'},
+ {k:'manche',n:'Longueur de manche',min:52,max:75,pc:'v ch mt',tip:"De la pointe de l'épaule jusqu'à l'os du poignet, bras légèrement plié.",sh:'<path d="M140 88 L153 150 L158 212"/>'},
+ {k:'poignet',n:'Tour de poignet',min:14,max:24,pc:'ch',tip:"Autour du poignet, juste au-dessus de l'os. Laissez un doigt d'aisance.",sh:'<ellipse cx="45" cy="210" rx="8" ry="3"/>'},
+ {k:'veste',n:'Longueur de veste',min:66,max:90,pc:'v',tip:"De la base du col, dans le dos, jusqu'à la longueur souhaitée (en général mi-fesses).",sh:'<path d="M100 72 L100 228"/>'},
+ {k:'gilet',n:'Longueur de gilet',min:50,max:70,pc:'g',tip:"De la base du col jusqu'à la ceinture du pantalon : le gilet doit la couvrir.",sh:'<path d="M112 74 L112 206"/>'},
+ {k:'chemise',n:'Longueur de chemise',min:70,max:95,pc:'ch',tip:"De la base du col, dans le dos, jusqu'au bas souhaité (couvrir les fesses pour une chemise rentrée).",sh:'<path d="M118 74 L118 240"/>'},
+ {k:'manteau',n:'Longueur de manteau',min:75,max:125,pc:'mt',tip:"De la base du col, dans le dos, jusqu'à la longueur voulue : mi-cuisse (caban) ou sous le genou (pardessus).",sh:'<path d="M84 74 L84 310"/>'},
+ {k:'bassin',n:'Tour de bassin',min:80,max:150,pc:'p mt',tip:'À la partie la plus large des fesses, pieds joints.',sh:'<ellipse cx="100" cy="198" rx="43" ry="6"/>'},
+ {k:'cuisse',n:'Tour de cuisse',min:44,max:85,pc:'p',tip:"En haut de la cuisse, juste sous l'entrejambe.",sh:'<ellipse cx="80" cy="232" rx="19" ry="4"/>'},
+ {k:'entrejambe',n:'Entrejambe',min:65,max:95,pc:'p',tip:"De l'entrejambe jusqu'au sol, sans chaussures. Plus simple sur un pantalon qui vous va bien.",sh:'<path d="M98 214 L93 398"/>'},
+ {k:'pantalon',n:'Longueur de pantalon',min:90,max:120,pc:'p',tip:"Sur le côté, de la taille du pantalon jusqu'au sol, sans chaussures.",sh:'<path d="M138 166 L130 400"/>'}];
+const OPT=[
+ {k:'revers',pc:'v',n:'Revers de veste',v:['Cranté','En pointe','Châle'],d:'Cranté'},
+ {k:'bout',pc:'v',n:'Boutonnage de veste',v:['Droit 1 bouton','Droit 2 boutons','Croisé 6×2'],x:{'Croisé 6×2':60},d:'Droit 2 boutons'},
+ {k:'fente',pc:'v',n:'Fentes dos',v:['Deux fentes','Une fente','Sans fente']},
+ {k:'gdos',pc:'g',n:'Dos du gilet',v:['Doublure satinée','Même tissu']},
+ {k:'gbout',pc:'g',n:'Boutons du gilet',v:['5 boutons','6 boutons']},
+ {k:'pinces',pc:'p',n:'Pinces',v:['Sans pince','Une pince','Deux pinces']},
+ {k:'bas',pc:'p',n:'Bas de pantalon',v:['Sans revers','Revers 4 cm']},
+ {k:'ceint',pc:'p',n:'Ceinture',v:['Passants','Pattes de serrage']},
+ {k:'col',pc:'ch',n:'Col',v:['Italien','Français','Boutonné','Mao']},
+ {k:'poign',pc:'ch',n:'Poignets',v:['Simples','Mousquetaires'],x:{'Mousquetaires':15}},
+ {k:'coupe',pc:'ch',n:'Coupe',v:['Ajustée','Droite']},
+ {k:'poche',pc:'ch',n:'Poche poitrine',v:['Sans poche','Avec poche']},
+ {k:'mrev',pc:'mt',n:'Revers du manteau',v:['Cranté','En pointe']},
+ {k:'mbout',pc:'mt',n:'Boutonnage du manteau',v:['Droit 3 boutons','Croisé 6×2']},
+ {k:'doub',pc:'v mt',n:'Doublure',v:['Bordeaux','Bleu nuit','Gris perle','Moutarde']}];
+const STAT=['Nouvelle','Validée','En coupe','Essayage','Terminée','Livrée'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const fab=id=>FAB.find(f=>f.id===id)||FAB[0], mod=id=>MOD.find(m=>m.id===id)||MOD[0];
+const has=(m,pcs)=>m.pc.some(p=>pcs.split(' ').includes(p));
+const optsFor=m=>OPT.filter(o=>has(m,o.pc));
+const mesFor=m=>MES.filter(x=>has(m,x.pc));
+const canInit=m=>has(m,'v ch mt');
+const euro=n=>n.toLocaleString('fr-FR')+' €';
+const today=()=>{const d=new Date();return d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
+const defO=()=>Object.fromEntries(OPT.map(o=>[o.k,o.d||o.v[0]]));
+const dProf=()=>({m:{},rdv:false,haut:'',poids:'',epaules:'Normales',ventre:'Plat'});
+const dItem=()=>({mod:'2p',fab:'marine',o:defO(),init:''});
+let st=dItem(),prof=dProf(),cart=[],who={nom:'',email:'',tel:'',notes:''};
+try{const s=JSON.parse(localStorage.getItem('rc-v2')||'null');if(s){st={...dItem(),...(s.st||{}),o:{...defO(),...(s.st?.o||{})}};prof={...dProf(),...(s.prof||{})};cart=Array.isArray(s.cart)?s.cart:[];who={...who,...(s.who||{})}}
+ else{const o=JSON.parse(localStorage.getItem('atelier-brouillon')||'null');if(o){st={...dItem(),mod:o.mod||'2p',fab:o.fab||'marine',o:{...defO(),...(o.o||{})},init:o.init||''};prof={...dProf(),m:o.m||{},rdv:!!o.rdv,haut:o.haut||'',poids:o.poids||'',epaules:o.epaules||'Normales',ventre:o.ventre||'Plat'};who={nom:o.nom||'',email:o.email||'',tel:o.tel||'',notes:o.notes||''}}}}catch(e){}
+const save=()=>{try{localStorage.setItem('rc-v2',JSON.stringify({st,prof,cart,who}))}catch(e){}};
+let tab='tissu',active=null,sent=null,err='',ff={col:'',mot:'',sai:''},modal=null,toast='';
+let ph={},assets=null,upMsg='';
+const okId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(x);
+const pic=k=>okId(ph[k])?'/_blob/'+ph[k]:'';
+function applyPh(){FAB.forEach(f=>{const u=pic('fab-'+f.id);f.c=u?`url('${u}') center/cover no-repeat,${f.c0}`:f.c0})}
+let db=null,uid=null,isTailor=false,demo=false,orders=[],mine=null,sel=null,fQ='',fS='';
+const price=s=>{const m=mod(s.mod);return Math.round(fab(s.fab).p*m.k)+optsFor(m).reduce((a,o)=>a+((o.x&&o.x[s.o[o.k]])||0),0)+(s.init&&canInit(m)?25:0)};
+const need=()=>mesFor(mod(st.mod));
+
+// Aperçus : contour dans un cadre 200×220, découpe du tissu, détails par-dessus
+const BTN=(pts)=>pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.6" fill="rgba(0,0,0,.45)" stroke="rgba(255,255,255,.5)"/>`).join('');
+const SH={
+ v:{poly:'60,0 84,0 100,66 116,0 140,0 196,22 200,214 106,220 100,214 94,220 0,214 4,22',
+  under:'<path d="M84 0 L100 66 L116 0 Z" fill="#f4f2ee"/><path d="M96 14 L104 14 L106 60 L100 70 L94 60 Z" fill="#7a2a3c"/>',
+  draw:(o,m)=>{const lap={'Cranté':'M84 0 L70 42 L81 46 L100 102 M116 0 L130 42 L119 46 L100 102','En pointe':'M84 0 L64 50 L84 42 L100 102 M116 0 L136 50 L116 42 L100 102','Châle':'M84 0 Q60 60 100 102 M116 0 Q140 60 100 102'}[m.id==='smok'&&o.revers==='Cranté'?'En pointe':o.revers]||'';
+   const b={'Droit 1 bouton':[[100,132]],'Droit 2 boutons':[[100,120],[100,150]],'Croisé 6×2':[[86,108],[114,108],[86,134],[114,134],[86,160],[114,160]]}[o.bout]||[];
+   return `${m.id==='smok'?`<path d="${lap}" stroke="rgba(255,255,255,.7)" stroke-width="5"/>`:''}<path d="${lap}"/><path d="M100 102 L100 214 M44 12 L40 213 M156 12 L160 213 M30 156 L72 156 M128 156 L170 156 M134 70 L160 70"/>${BTN(b)}`}},
+ mt:{poly:'62,0 84,0 100,50 116,0 138,0 194,18 198,218 104,220 100,216 96,220 2,218 6,18',
+  under:'<path d="M84 0 L100 50 L116 0 Z" fill="#e9e5df"/>',
+  draw:o=>{const lap=o.mrev==='En pointe'?'M84 0 L62 44 L84 38 L100 86 M116 0 L138 44 L116 38 L100 86':'M84 0 L70 36 L81 40 L100 86 M116 0 L130 36 L119 40 L100 86';
+   const b=o.mbout==='Croisé 6×2'?[[84,100],[116,100],[84,130],[116,130],[84,160],[116,160]]:[[100,104],[100,138],[100,172]];
+   return `<path d="${lap}"/><path d="M100 86 L100 216 M46 10 L42 150 M154 10 L158 150 M26 150 L70 150 M130 150 L174 150"/>${BTN(b)}`}},
+ g:{poly:'62,0 84,0 100,70 116,0 138,0 146,44 150,190 104,216 100,208 96,216 50,190 54,44',
+  under:'<path d="M84 0 L100 70 L116 0 Z" fill="#f4f2ee"/><path d="M96 14 L104 14 L106 62 L100 72 L94 62 Z" fill="#7a2a3c"/>',
+  draw:o=>{const n=o.gbout==='6 boutons'?6:5,b=Array.from({length:n},(_,i)=>[100,86+i*(110/(n-1))]);return `<path d="M100 72 L100 210 M60 110 L84 108 M116 108 L140 110 M60 150 L84 148 M116 148 L140 150"/>${BTN(b)}`}},
+ ch:{poly:'64,0 136,0 194,24 200,196 162,196 156,96 156,220 44,220 44,96 38,196 0,196 6,24',
+  draw:o=>{const col={'Italien':'M80 0 L100 26 L120 0 M80 0 L70 22 L96 30 M120 0 L130 22 L104 30','Français':'M80 0 L100 22 L120 0 M80 0 L74 26 L98 28 M120 0 L126 26 L102 28','Boutonné':'M80 0 L100 24 L120 0 M80 0 L72 30 L97 30 M120 0 L128 30 L103 30','Mao':'M78 0 Q100 14 122 0 M78 0 L78 8 Q100 22 122 8 L122 0'}[o.col]||'';
+   const cuff=o.poign==='Mousquetaires'?'M2 178 L38 178 M2 186 L38 186 M162 178 L198 178 M162 186 L198 186':'M2 180 L38 180 M162 180 L198 180';
+   return `<g stroke="rgba(0,0,0,.35)"><path d="${col}"/><path d="M100 26 L100 220 M104 26 L104 220 ${cuff}"/>${o.poche==='Avec poche'?'<path d="M58 70 L84 70 L84 98 L58 98 Z"/>':''}${o.col==='Boutonné'?BTN([[73,27],[127,27]]):''}</g>${BTN([[102,44],[102,80],[102,116],[102,152],[102,188]])}`}},
+ p:{poly:'48,0 152,0 164,220 112,220 100,64 88,220 36,220',
+  draw:o=>`<path d="M48 14 L152 14 M100 14 L100 64 ${o.pinces!=='Sans pince'?'M74 14 L76 54 M126 14 L124 54':''} ${o.pinces==='Deux pinces'?'M62 14 L63 44 M138 14 L137 44':''} ${o.bas==='Revers 4 cm'?'M37 208 L87 208 M113 208 L163 208':''}"/>${o.ceint==='Passants'?'<path d="M60 0 L60 14 M140 0 L140 14 M84 0 L84 14 M116 0 L116 14"/>':'<path d="M44 8 L56 8 M144 8 L156 8"/>'}`}};
+const main=m=>['mt','v','g','ch','p'].find(p=>m.pc.includes(p));
+function preview(s,hang){const m=mod(s.mod),P=SH[main(m)],o={...defO(),...(s.o||{})};
+ const clip=P.poly.split(' ').map(p=>{const[x,y]=p.split(',');return `${(x/2).toFixed(1)}% ${(y/2.2).toFixed(1)}%`}).join(',');
+ const dark=fab(s.fab).t!=='s';
+ return `<svg viewBox="0 0 200 220" preserveAspectRatio="none" aria-hidden="true">${P.under||''}</svg>
+ <div class="cloth" style="background:${fab(s.fab).c};clip-path:polygon(${clip})"></div><div class="shade" style="clip-path:polygon(${clip})"></div>${hang?'<svg class="hang" viewBox="0 -14 200 56" aria-hidden="true"><path d="M100 22 L100 13 Q100 7 107 5 Q113 2 111 -5 Q108 -12 100 -9" stroke="#8a8f96" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M22 40 Q62 25 100 19 Q138 25 178 40" stroke="#7a5a3a" stroke-width="6" stroke-linecap="round" fill="none"/></svg>':''}
+ <svg viewBox="0 0 200 220" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="${dark?'rgba(255,255,255,.35)':'rgba(0,0,0,.3)'}" stroke-width="1.4">${P.draw(o,m)}</svg>`}
+
+const minP=cat=>Math.min(...MOD.filter(m=>m.cat===cat).flatMap(m=>FAB.filter(f=>f.t===m.t).map(f=>Math.round(f.p*m.k))));
+const look=c=>({mod:MOD.find(m=>m.cat===c.id).id,fab:c.f,o:defO()});
+const ICO={choisir:'<rect x="8" y="10" width="22" height="28" rx="2"/><rect x="16" y="6" width="22" height="28" rx="2"/><path d="M20 14h14M20 19h10"/>',mesurer:'<rect x="4" y="16" width="40" height="14" rx="2"/><path d="M10 16v6M16 16v4M22 16v6M28 16v4M34 16v6M40 16v4"/>',perso:'<circle cx="12" cy="36" r="6"/><circle cx="26" cy="36" r="6"/><path d="M16 31 L36 6 M22 31 L10 8"/>',essayer:'<path d="M24 10a4 4 0 1 1 4 4c-2 0-4 1-4 3v2L6 34h36L24 19"/>'};
+const heroArt=()=>` <div class="stage" aria-hidden="true"><svg viewBox="0 0 600 560"><defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#d6c7ae" stroke-width=".7"/></pattern><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#000" flood-opacity=".45"/></filter></defs>
+ <g transform="rotate(-5 300 280)"><rect x="70" y="50" width="420" height="460" fill="#efe5d3" filter="url(#sh)"/><rect x="70" y="50" width="420" height="460" fill="url(#grid)"/>
+ <g fill="none" stroke="#2f5fb8" stroke-width="2" stroke-linecap="round"><path d="M110 110 L200 98 L236 132 Q224 170 246 196 L254 430 L124 442 Q96 300 110 110Z"/><path d="M126 124 L196 114 L222 140 Q212 174 232 200 L238 418 L136 428 Q114 300 126 124Z" stroke-dasharray="7 6" opacity=".65"/><path d="M178 210 L178 380 M170 224 L178 210 L186 224 M170 366 L178 380 L186 366 M236 132 L248 128 M246 196 L258 196 M120 300 L108 300"/><path d="M112 88 L236 76" stroke-dasharray="2 5"/></g>
+ <g fill="#2f5fb8" font-family="Bodoni Moda,Didot,serif" font-style="italic"><text x="120" y="478" font-size="24">Devant · 50</text><text x="140" y="70" font-size="16">carrure 46</text></g></g>
+ </svg><div class="book"><div style="background:${fab('marine').c};transform:rotate(15deg)"></div><div style="background:${fab('tweed').c};transform:rotate(6deg)"></div><div id="heroSw" style="background:${fab('galles').c};transform:rotate(-3deg)"><span class="tag" id="heroTag"><b>${fab('galles').n}</b>${fab('galles').d}</span></div></div>
+ <svg viewBox="0 0 600 560"><defs><linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f5f8"/><stop offset=".5" stop-color="#a9afb8"/><stop offset="1" stop-color="#666c75"/></linearGradient><radialGradient id="horn" cx=".35" cy=".3"><stop offset="0" stop-color="#94694a"/><stop offset="1" stop-color="#3a2415"/></radialGradient><linearGradient id="spool" x1="0" x2="1"><stop offset="0" stop-color="#5a1a2b"/><stop offset=".45" stop-color="#9a3a50"/><stop offset="1" stop-color="#3d0f1c"/></linearGradient></defs>
+ <path id="tail" d="M150 440 C240 404 300 476 380 458 S520 402 600 440" fill="none" stroke="#e2bf4a" stroke-width="20" filter="url(#sh)"/><path d="M150 440 C240 404 300 476 380 458 S520 402 600 440" fill="none" stroke="#4a3a10" stroke-width="7" stroke-dasharray="1.3 9" transform="translate(0 -6)"/>
+ <text font-family="Jost,sans-serif" font-size="9" fill="#4a3a10" letter-spacing="1"><textPath href="#tail" startOffset="18%">12 · · · · 13 · · · · 14 · · · · 15 · · · · 16 · · · · 17 · · · · 18 · · · · 19</textPath></text>
+ <g filter="url(#sh)"><circle cx="112" cy="462" r="58" fill="#e2bf4a"/><g fill="none" stroke="#b8952c" stroke-width="1.3"><circle cx="112" cy="462" r="51"/><circle cx="112" cy="462" r="44"/><circle cx="112" cy="462" r="37"/><circle cx="112" cy="462" r="30"/><circle cx="112" cy="462" r="23"/></g><circle cx="112" cy="462" r="15" fill="#4a1424"/></g>
+ <g transform="translate(26 236) rotate(-24)" filter="url(#sh)"><polygon points="0,0 58,0 29,50" fill="#3f7be6"/><polygon points="0,0 58,0 53,7 5,7" fill="#9cc0f7"/></g>
+ <g filter="url(#sh)">${[[262,318],[292,340],[254,356]].map(([x,y])=>`<g transform="translate(${x} ${y})"><circle r="13" fill="url(#horn)"/><circle r="9.5" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.4"/>${[[-3,-3],[3,-3],[-3,3],[3,3]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="1.7" fill="#1a0f08"/>`).join('')}</g>`).join('')}</g>
+ <g stroke="#c7ccd3" stroke-width="2" stroke-linecap="round"><path d="M88 74 L130 98"/><path d="M470 488 L438 456"/><path d="M84 238 L122 250"/></g><circle cx="86" cy="73" r="6.5" fill="#c0392b"/><circle cx="472" cy="490" r="6.5" fill="#f7f3ea"/><circle cx="82" cy="237" r="6.5" fill="#2f5fb8"/>
+ <g transform="translate(548 112) rotate(14)" filter="url(#sh)"><rect x="-19" y="-30" width="38" height="60" fill="url(#spool)"/><path d="M-19 -18 H19 M-19 -6 H19 M-19 6 H19 M-19 18 H19" stroke="rgba(0,0,0,.18)"/><ellipse cy="-31" rx="25" ry="7" fill="#c9a878"/><ellipse cy="31" rx="25" ry="7" fill="#b08f60"/><ellipse cy="-31" rx="5" ry="2" fill="#6b5236"/></g>
+ <g transform="translate(330 118) rotate(28)" filter="url(#sh)"><path d="M-6 -7 L204 -2 Q210 0 204 1 L-6 2 Z" fill="url(#steel)" transform="rotate(-5)"/><path d="M-6 -2 L198 -1 Q204 1 198 2 L-6 7 Z" fill="url(#steel)" transform="rotate(5)"/><g fill="none" stroke="#1b1b1f" stroke-linecap="round"><path d="M-4 -4 L-46 -26" stroke-width="11"/><ellipse cx="-78" cy="-36" rx="32" ry="18" stroke-width="9" transform="rotate(-15 -78 -36)"/><path d="M-4 4 L-50 30" stroke-width="11"/><ellipse cx="-92" cy="42" rx="42" ry="21" stroke-width="9" transform="rotate(18 -92 42)"/></g><circle r="6" fill="#3a3d42" stroke="#c9ced5" stroke-width="1.5"/></g>
+ </svg>`;
+function renderHome(){
+ $('vHome').innerHTML=`<section class="hero" id="accueil"><div class="wrap"><div>
+ <h1>Votre costume, <em>coupé pour vous seul.</em></h1>
+ <p class="lede">Choisissez l'étoffe, prenez vos mesures avec notre guide pas à pas, réglez chaque détail. Notre tailleur trace votre patron et vous accueille pour l'essayage.</p>
+ <div class="acts"><a class="cta light" href="#commande">Créer mon costume</a><a class="cta ghost" href="#collections">Voir les collections</a></div>
+ <div class="facts"><div><b>dès ${euro(minP('costumes'))}</b><span>le costume deux pièces</span></div><div><b>4 à 6 sem.</b><span>de la commande à la livraison</span></div><div><b>1 essayage</b><span>retouches comprises</span></div></div></div>
+ ${pic('hero')?`<div class="pframe hero-ph"><img src="${pic('hero')}" alt="L'atelier Ruban & Craie"></div>`:heroArt()}</div></div></section>
+ <div class="trust"><div class="wrap">${[['M4 12l5 5L20 6','Mesures vérifiées par le tailleur avant la coupe'],['M12 3v18M3 12h18','Essayage et retouches compris'],['M5 4h14v16l-7-4-7 4z','Vos mesures gardées pour vos prochaines pièces'],['M3 7h18M3 12h18M3 17h12','Aperçu en direct de chaque détail']].map(([d,t])=>`<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></div>`).join('')}</div></div>
+ <section class="band"><div class="wrap"><div class="sh"><div><p class="kick">Comment ça marche</p><h2>Du choix de l'étoffe à l'essayage, en quatre temps</h2></div><p>Tout se prépare en ligne en une vingtaine de minutes. Le tailleur reçoit votre fiche et vous rappelle pour valider.</p></div>
+ <ol class="how">${[['choisir','Choisir','Une famille, un modèle, puis l\'étoffe parmi notre sélection.'],['mesurer','Mesurer','Un guide illustré montre où placer le ruban, mesure par mesure. Ou venez à l\'atelier.'],['perso','Personnaliser','Revers, boutonnage, doublure, col, initiales : chaque détail est à vous.'],['essayer','Essayer et recevoir','Un essayage pendant le montage, les retouches, puis la livraison.']].map(([k,t,p])=>`<li><svg viewBox="0 0 48 48">${ICO[k]}</svg><h3>${t}</h3><p>${p}</p></li>`).join('')}</ol></div></section>
+ <section class="band alt" id="collections"><div class="wrap"><div class="sh"><div><p class="kick">Collections</p><h2>Tout le vestiaire, coupé à vos mesures</h2></div><p>Chaque pièce est montée d'après votre patron, jamais d'après une taille standard.</p></div>
+ <div class="cols">${CAT.map(c=>`<button class="col" data-go="${c.id}">${pic('cat-'+c.id)?`<div class="pframe cat-ph"><img src="${pic('cat-'+c.id)}" alt="${c.n}" loading="lazy"></div>`:`<div class="jk">${preview(look(c),true)}</div>`}<h3>${c.n}</h3><span>${c.d}</span><b>dès ${euro(minP(c.id))}</b></button>`).join('')}</div></div></section>
+ <section class="band" id="etoffes"><div class="wrap"><div class="sh"><div><p class="kick">Étoffes</p><h2>Une sélection courte, choisie pièce par pièce</h2></div><div class="railnav"><button id="rl" aria-label="Étoffes précédentes">←</button><button id="rr" aria-label="Étoffes suivantes">→</button></div></div>
+ <div class="rail" id="rail">${FAB.map(f=>`<figure><div class="sw" style="background:${f.c}"></div><figcaption><b>${f.n}</b><span>${f.d} · ${f.t==='s'?'chemises':f.t==='m'?'manteaux':'costumes, vestes, pantalons, gilets'}</span></figcaption></figure>`).join('')}</div></div></section>
+ <section class="band alt" id="savoir-faire"><div class="wrap sf"><div><p class="kick">Savoir-faire</p><p class="big">Un vêtement sur mesure commence par une feuille de papier, une craie et vos mesures.</p>
+ <ul>${[['Vos mesures','Prises en ligne avec le guide, ou à l\'atelier par le tailleur.'],['Un patron unique','Tracé à la main d\'après vos mesures et votre morphologie : épaules, carrure, posture.'],['Un essayage','En cours de montage, pour ajuster le tombé avant les finitions.'],['Des finitions à la main','Boutonnières, ourlets et points d\'arrêt cousus à l\'aiguille.']].map(([b,s],i)=>`<li><i>${i+1}</i><div><b>${b}</b><span>${s}</span></div></li>`).join('')}</ul></div>
+ ${pic('sf')?`<div class="pframe sf-ph"><img src="${pic('sf')}" alt="Le tailleur au travail" loading="lazy"></div>`:`<div class="plate"><svg viewBox="0 0 400 300" fill="none" stroke="#2f5fb8" stroke-width="1.8" font-family="Bodoni Moda,Didot,serif" font-style="italic" font-size="17"><path d="M30 40 L118 30 L150 62 Q140 96 158 118 L164 268 L42 278 Q22 160 30 40Z"/><path d="M42 52 L114 44 L138 68 Q130 98 146 122 L150 256 L52 264 Q36 160 42 52Z" stroke-dasharray="5 5" opacity=".55"/><path d="M182 30 L280 30 Q272 80 290 110 L286 270 L186 274 Z"/><path d="M196 44 L266 44 Q260 84 274 112 L272 258 L198 260 Z" stroke-dasharray="5 5" opacity=".55"/><path d="M306 70 Q342 22 382 70 L372 280 L314 280 Z"/><g stroke="#4a1424"><path d="M95 110 L95 220 M89 120 L95 110 L101 120 M233 100 L233 220 M227 110 L233 100 L239 110 M344 110 L344 230 M338 120 L344 110 L350 120"/></g><g fill="#2f5fb8" stroke="none"><text x="64" y="250">Devant</text><text x="216" y="250">Dos</text><text x="320" y="262">Manche</text></g><path d="M300 30 L330 30" stroke="var(--tape)" stroke-width="6"/></svg>`}</div></div></section>
+ <section class="band" id="tarifs"><div class="wrap"><div class="sh"><div><p class="kick">Tarifs</p><h2>Des prix clairs, étoffe comprise</h2></div><p>Le prix final s'affiche pendant la création, options comprises. L'essayage et les retouches sont inclus.</p></div>
+ <table class="tarifs"><tbody>${CAT.map(c=>`<tr><td>${c.n}</td><td class="d">${MOD.filter(m=>m.cat===c.id).map(m=>m.n).join(' · ')}<small>${c.d}</small></td><td class="n">dès ${euro(minP(c.id))}</td></tr>`).join('')}</tbody></table></div></section>
+ <section class="band alt" id="faq"><div class="wrap"><div class="sh"><div><p class="kick">Questions fréquentes</p><h2>Avant de vous lancer</h2></div></div><div class="faq">${[['Combien de temps faut-il ?',"Comptez quatre à six semaines entre la validation de votre commande et la livraison, essayage compris."],['Je ne sais pas prendre mes mesures.',"Le guide illustré vous accompagne mesure par mesure. Si vous préférez, cochez la prise de mesures en atelier : le tailleur s'en charge lors d'un rendez-vous."],["Et si le vêtement ne tombe pas parfaitement ?","Un essayage a lieu pendant le montage, et les retouches nécessaires sont comprises dans le prix."],['Puis-je apporter mon propre tissu ?',"Oui, sur demande. Indiquez-le dans les remarques de votre commande : le tailleur vous confirmera le métrage nécessaire."],['Comment se passe le paiement ?',"Un acompte est demandé à la validation de la commande par le tailleur, le solde à la livraison."]].map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div></section>
+ <section class="band contact" id="contact"><div class="wrap"><div><h2>Passez nous voir à l'atelier</h2><p style="opacity:.85;max-width:30em">Pour toucher les étoffes, faire prendre vos mesures ou votre essayage. Sur rendez-vous.</p><a class="cta light" href="#commande" style="margin-top:12px">Commencer en ligne</a></div>
+ <dl><dt>Atelier</dt><dd>Paris, sur rendez-vous</dd><dt>Horaires</dt><dd>Du mardi au samedi, 10 h – 19 h</dd><dt>Téléphone</dt><dd>01 23 45 67 89</dd><dt>E-mail</dt><dd>contact@rubanetcraie.fr</dd></dl></div></section>`;
+ $('vHome').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const m=MOD.find(x=>x.cat===b.dataset.go);st.mod=m.id;if(fab(st.fab).t!==m.t)st.fab=FAB.find(f=>f.t===m.t).id;tab='tissu';save();location.hash='#commande'});
+ const rail=$('rail'),by=d=>rail.scrollBy({left:d*rail.clientWidth*.8,behavior:'smooth'});$('rl').onclick=()=>by(-1);$('rr').onclick=()=>by(1);
+ rail.tabIndex=0;rail.onkeydown=e=>{if(e.key==='ArrowLeft')by(-1);if(e.key==='ArrowRight')by(1)};
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const seq=['galles','lin','velours','tennis','camel','anthra'];let i=0;clearInterval(window.__cyc);window.__cyc=setInterval(()=>{const c=$('heroSw'),t=$('heroTag');if(!c)return;i=(i+1)%seq.length;const f=fab(seq[i]);c.style.background=f.c;t.innerHTML=`<b>${f.n}</b>${f.d}`},3200)}}
+
+const PH=(t,p)=>`<div class="page-h"><div class="wrap"><h1>${t}</h1><p>${p}</p></div></div>`;
+const VIS=['revers','bout','gbout','pinces','bas','ceint','col','poign','poche','mrev','mbout'];
+const LIN={'Bordeaux':'#6b1e33','Bleu nuit':'#1c2541','Gris perle':'#c9c9cf','Moutarde':'#c99a2e'};
+const arts=o=>Array.isArray(o.articles)?o.articles:[{mod:o.mod,fab:o.fab,o:o.o,init:o.init,prix:o.prix}];
+const needOf=items=>MES.filter(x=>items.some(it=>has(mod(it.mod),x.pc)));
+const optLine=it=>optsFor(mod(it.mod)).map(x=>it.o?.[x.k]).filter(Boolean).slice(0,3).join(' · ');
+function updCart(){const n=$('cartN');if(n)n.textContent=cart.length}
+
+function estimate(){const H=parseFloat(prof.haut),W=parseFloat(prof.poids);if(!(H>=140&&H<=215&&W>=40&&W<=180))return false;
+ const B=W/((H/100)**2)-22,ep={'Tombantes':-1,'Normales':0,'Carrées':1}[prof.epaules]||0,ve={'Plat':-2,'Léger':3,'Marqué':9}[prof.ventre]||0,ch=.48*H+10+B*2.3;
+ const r={cou:.19*H+4+B*.5,carrure:.25*H+1+B*.4+ep,poitrine:ch,taille:ch-14+B*1.2+ve,manche:.36*H-1,poignet:.09*H+1+B*.2,veste:.42*H+.5,gilet:.33*H,chemise:.43*H,manteau:(st.mod==='caban'?.47:.55)*H,bassin:ch+2+B*.5,cuisse:.3*H+B*1.6,entrejambe:.455*H,pantalon:.59*H};
+ MES.forEach(x=>{prof.m[x.k]=Math.min(x.max,Math.max(x.min,Math.round(r[x.k]*2)/2))});return true}
+
+function modalHtml(){if(!modal)return'';const f=fab(modal),m=mod(st.mod);
+ return `<div class="mod-bg" data-close="1"><div class="mod" role="dialog" aria-modal="true" aria-label="${f.n}"><button class="x" data-close="1" aria-label="Fermer">×</button><div class="mod-sw" style="background:${f.c}"></div>
+ <div class="mod-t"><h2>${f.n}</h2><dl><dt>Composition</dt><dd>${f.comp}</dd><dt>Saison et grammage</dt><dd>${f.d}</dd><dt>Couleur</dt><dd>${f.col}</dd><dt>Motif</dt><dd>${f.mot}</dd></dl>
+ <p class="mod-p"><b class="price">${euro(Math.round(f.p*m.k))}</b> pour : ${m.n.toLowerCase()}</p><button class="btn p" data-pick="${f.id}">Choisir ce tissu</button></div></div></div>`}
+
+// ---- Aperçu 3D (three.js r128) : vêtements paramétriques, tissu réel, éclairage studio ----
+const G3={rot:.42,tex:{},mat:{}};
+const THREE_URL='vendor/three.min.js';
+function load3(){return G3.p||(G3.p=new Promise((res,rej)=>{if(window.THREE)return res();const s=document.createElement('script');s.src=THREE_URL;s.onload=()=>res();s.onerror=rej;document.head.appendChild(s)}))}
+function init3(){const T=window.THREE;if(!T)return false;const c=document.createElement('canvas');c.className='g3d';c.setAttribute('aria-label','Aperçu 3D du vêtement, faites glisser pour tourner');
+ let r;try{r=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){return false}
+ r.setPixelRatio(Math.min(devicePixelRatio||1,2));r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.08;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+ const sc=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.1,60);
+ sc.add(new T.HemisphereLight(0xfffaf4,0x6f625a,.62));
+ const key=new T.DirectionalLight(0xfff2e6,1.35);key.position.set(2.4,3.4,3.6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+ Object.assign(key.shadow.camera,{left:-1.6,right:1.6,top:2.2,bottom:-1.2,near:.5,far:12});key.shadow.bias=-.0004;key.shadow.normalBias=.015;key.shadow.radius=3;sc.add(key);
+ const rim=new T.DirectionalLight(0xdbe6ff,.75);rim.position.set(-3,2.6,-2.8);sc.add(rim);
+ const fill=new T.DirectionalLight(0xfff8f0,.38);fill.position.set(-2.8,1,3);sc.add(fill);
+ const fl=new T.Mesh(new T.PlaneGeometry(8,8),new T.ShadowMaterial({opacity:.16}));fl.rotation.x=-Math.PI/2;fl.position.y=-.6;fl.receiveShadow=true;sc.add(fl);
+ const grp=new T.Group();sc.add(grp);
+ Object.assign(G3,{T,r,c,sc,cam,grp,loader:new T.TextureLoader()});
+ let dn=null;c.style.touchAction='pan-y';
+ c.addEventListener('pointerdown',e=>{dn=e.clientX;try{c.setPointerCapture(e.pointerId)}catch(_){}});
+ c.addEventListener('pointermove',e=>{if(dn===null)return;G3.rot+=(e.clientX-dn)*.012;dn=e.clientX;draw3()});
+ const up=()=>{dn=null};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+ G3.ro=new ResizeObserver(()=>size3());G3.ro.observe(c);return true}
+function size3(){const{c,r,cam}=G3;if(!c)return;const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;
+ const t=Math.tan(cam.fov*Math.PI/360),dh=1.32/t,dw=.78/(t*cam.aspect);const d=Math.max(dh,dw);cam.position.set(0,.62,d);cam.lookAt(0,.56,0);cam.updateProjectionMatrix();draw3()}
+function draw3(){if(!G3.r)return;G3.grp.rotation.y=G3.rot;G3.r.render(G3.sc,G3.cam)}
+function tex3(id){const{T,loader,r}=G3,u=pic('fab-'+id)||('fab/'+id+'.jpg');if(G3.tex[u])return G3.tex[u];
+ const t=loader.load(u,()=>draw3());t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=r.capabilities.getMaxAnisotropy();return G3.tex[u]=t}
+function mat3(id,o={}){const k=id+JSON.stringify(o);if(G3.mat[k]&&G3.mat[k].map===tex3(id))return G3.mat[k];
+ return G3.mat[k]=new G3.T.MeshStandardMaterial({map:tex3(id),roughness:id==='velours'?.62:.9,metalness:0,side:G3.T.DoubleSide,...o})}
+const plain3=(color,rough=.5)=>new G3.T.MeshStandardMaterial({color:new G3.T.Color(color).convertSRGBToLinear(),roughness:rough,metalness:0,side:G3.T.DoubleSide});
+
+// profils (y, demi-largeur, profondeur)
+const PJ=[[.70,.375,.235],[.85,.36,.225],[1.0,.335,.21],[1.2,.365,.225],[1.38,.385,.215],[1.47,.405,.18],[1.53,.31,.13],[1.585,.128,.105]];
+const PP=[[.70,.36,.225],[.85,.36,.222],[1.0,.335,.205],[1.08,.335,.205]];
+const sc3=(P,k,kd=k,dy=0)=>P.map(([y,w,d])=>[y+dy,w*k,d*kd]);
+function lp(P,y){if(y<=P[0][0])return P[0];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if(y<=b[0]){let t=(y-a[0])/(b[0]-a[0]);t=(1-Math.cos(Math.PI*t))/2;return[y,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}}return P[P.length-1]}
+const N3=2.6;
+function se(th,hw,d){const s=Math.sin(th),c=Math.cos(th);return[hw*Math.sign(s)*Math.abs(s)**(2/N3),d*Math.sign(c)*Math.abs(c)**(2/N3)]}
+function sp(P,y,x,k=1){const q=lp(P,y),hw=q[1]*k,d=q[2]*k,s=Math.min(.999,Math.abs(x)/hw),th=Math.asin(s**(N3/2))*(x<0?-1:1);return{x,y,z:d*Math.abs(Math.cos(th))**(2/N3),th}}
+function geo3(pos,uv,idx){const g=new G3.T.BufferGeometry();g.setAttribute('position',new G3.T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new G3.T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
+const UVS=.26;
+// surface de buste ; gap(y) = demi-ouverture devant (rad), a0/a1 = bornes d'angle facultatives (revers)
+function torso3(P,y0,y1,gap,rows=56,cols=80,k=1){const pos=[],uv=[],idx=[];
+ for(let i=0;i<=rows;i++){const y=y0+(y1-y0)*i/rows,q=lp(P,y),g=gap?gap(y):0,per=Math.PI*(q[1]+q[2])*1.08*k;
+  let L=0,px=null,pz=null,row=[];for(let j=0;j<=cols;j++){const th=g+(2*Math.PI-2*g)*j/cols,[x,z]=se(th,q[1]*k,q[2]*k);if(px!==null)L+=Math.hypot(x-px,z-pz);px=x;pz=z;pos.push(x,y,z);row.push(L)}
+  const half=row[Math.round(cols/2)];row.forEach(l=>uv.push((l-half)/UVS,y/UVS))}
+ for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;idx.push(a,b,a+1,b,b+1,a+1)}
+ return geo3(pos,uv,idx)}
+// bande de revers suivant la surface du buste
+function lapel3(P,yb,yt,gap,wf,side,k=1.012,rows=30){const pos=[],uv=[],idx=[];
+ for(let i=0;i<=rows;i++){const t=i/rows,y=yb+(yt-yb)*t,q=lp(P,y),g=gap(y),dth=wf(t)/q[1];
+  for(const th of [g,g+dth]){const[x,z]=se(th,q[1]*k,q[2]*k);pos.push(side*x,y,z);uv.push(side*x/UVS,y/UVS)}}
+ for(let i=0;i<rows;i++){const a=i*2;idx.push(a,a+2,a+1,a+2,a+3,a+1)}
+ return geo3(pos,uv,idx)}
+// tube effilé le long d'un chemin
+function tube3(pts,rads,seg=28,steps=40,cap=true){const T=G3.T,cv=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),pos=[],uv=[],idx=[];let L=0,prev=null;
+ for(let i=0;i<=steps;i++){const t=i/steps,p=cv.getPointAt(t),tg=cv.getTangentAt(t),n=new T.Vector3(0,0,1).cross(tg).normalize(),b=tg.clone().cross(n).normalize();
+  const f=t*(rads.length-1),i0=Math.min(rads.length-2,Math.floor(f)),r=rads[i0]+(rads[i0+1]-rads[i0])*(f-i0);if(prev)L+=p.distanceTo(prev);prev=p;
+  for(let j=0;j<=seg;j++){const a=j/seg*Math.PI*2,v=p.clone().addScaledVector(n,Math.cos(a)*r).addScaledVector(b,Math.sin(a)*r);pos.push(v.x,v.y,v.z);uv.push(a*r/UVS,L/UVS)}}
+ for(let i=0;i<steps;i++)for(let j=0;j<seg;j++){const a=i*(seg+1)+j,c=a+seg+1;idx.push(a,c,a+1,c,c+1,a+1)}
+ if(cap){const p=cv.getPointAt(1),ci=pos.length/3;pos.push(p.x,p.y,p.z);uv.push(0,0);const base=steps*(seg+1);for(let j=0;j<seg;j++)idx.push(base+j,ci,base+j+1)}
+ return geo3(pos,uv,idx)}
+function add3(g,m,cast=true){const me=new G3.T.Mesh(g,m);me.castShadow=cast;me.receiveShadow=true;G3.grp.add(me);return me}
+function btn3(P,y,x,k,m,r=.017){const p=sp(P,y,x,k),g=new G3.T.CylinderGeometry(r,r*.92,.008,22);g.rotateX(Math.PI/2);const me=add3(g,m,false);me.position.set(p.x+Math.sin(p.th)*.004,y,p.z+.004);me.rotation.y=p.th;return me}
+function box3(P,y,x,k,w,h,dz,m){const p=sp(P,y,x,k),g=new G3.T.BoxGeometry(w,h,dz),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*w/UVS+x/UVS,u.getY(i)*h/UVS+y/UVS);const me=add3(g,m);me.position.set(p.x,y,p.z+dz/2);me.rotation.y=p.th;return me}
+const SLV=s=>[[.345*s,1.43,0],[.42*s,1.35,0],[.47*s,1.05,.03],[.48*s,.71,.07]];
+
+function shirtV(top=1.585,from=1.0,col='Italien',tie=true){const P=sc3(PJ,.93),ms=mat3('popeline');add3(torso3(P,from,top,null,30,60),ms,false);
+ const band=new G3.T.CylinderGeometry(.118,.126,.07,40,1,true,.16,Math.PI*2-.32);band.translate(0,top+.03,0);add3(band,ms);
+ const pts={'Italien':[[-.012,1.63],[-.095,1.62],[-.088,1.535]],'Français':[[-.012,1.63],[-.075,1.625],[-.058,1.515]],'Boutonné':[[-.01,1.63],[-.062,1.625],[-.042,1.5]],'Mao':null}[col];
+ if(pts)for(const s of[-1,1]){const g=new G3.T.BufferGeometry(),z=.112;g.setAttribute('position',new G3.T.Float32BufferAttribute(pts.flatMap(([x,y])=>[s*x,y,z+(y<1.56?.008:0)]),3));g.setAttribute('uv',new G3.T.Float32BufferAttribute([0,0,1,0,0,1],2));g.computeVertexNormals();add3(g,ms)}
+ if(tie){const pos=[],uv=[],idx=[],tm=plain3(0x5e1a2c,.42),Y=[[1.585,.026],[1.545,.018],[1.3,.034],[1.08,.046],[1.03,0]];
+  Y.forEach(([y,w])=>{const z=sp(P,y,0).z+.028;pos.push(-w,y,z,w,y,z);uv.push(0,y,1,y)});for(let i=0;i<Y.length-1;i++){const a=i*2;idx.push(a,a+2,a+1,a+2,a+3,a+1)}
+  add3(geo3(pos,uv,idx),tm);const kn=add3(new G3.T.BoxGeometry(.05,.04,.03),tm);kn.position.set(0,1.57,sp(P,1.57,0).z+.034)}}
+function pants3(id,o,under=false){const m=mat3(id);if(under){add3(torso3(sc3(PP,.93),.7,1.0,null,20,64),m)}else{add3(torso3(PP,.7,1.06,null,26,72),m);add3(torso3(sc3(PP,1.03),1.03,1.085,null,4,72),m)}
+ for(const s of[-1,1]){add3(tube3([[.172*s,.86,0],[.168*s,.3,.01],[.152*s,-.58,.025]],[.168,.135,.108]),m);
+  if(o.bas==='Revers 4 cm')add3(tube3([[.152*s,-.53,.025],[.152*s,-.585,.025]],[.113,.113],28,2,false),m)}
+ if(under)return;
+ if(o.ceint==='Pattes de serrage')for(const s of[-1,1])box3(PP,1.055,.33*s,1.04,.05,.03,.012,m);
+ else for(const x of[-.27,-.12,.12,.27])box3(PP,1.055,x,1.035,.014,.06,.008,m);
+ if(o.pinces&&o.pinces!=='Sans pince')for(const x of(o.pinces==='Deux pinces'?[-.2,-.13,.13,.2]:[-.17,.17]))box3(PP,.98,x,1.004,.004,.09,.003,new G3.T.MeshStandardMaterial({color:0,transparent:true,opacity:.22}))}
+function sleeves3(m,k=1,dy=0,cuff=null,cm=m){for(const s of[-1,1]){const P=SLV(s).map(([x,y,z])=>[x,y+dy*(y<1.4?1:0),z]);add3(tube3(P,[.09*k,.092*k,.08*k,.068*k]),m);
+ if(cuff){const e=P[3],h=cuff;add3(tube3([[e[0],e[1]+h,e[2]-.005],[e[0],e[1]-.004,e[2]]],[.072*k,.072*k],28,2,false),cm)}}}
+
+function jacket3(id,o,opt={}){const P=opt.P||PJ,m=mat3(id),yb=opt.yb??(o.bout==='Droit 1 bouton'?1.04:o.bout==='Croisé 6×2'?1.12:1.1),gT=opt.gT??.62,top=P[P.length-1][0];
+ const gap=y=>y<=yb?0:gT*((y-yb)/(top-yb))**.9;add3(torso3(P,P[0][0],top,gap),m);
+ const lm=opt.satin?plain3(0x0e0e10,.28):m,rv=opt.rev||o.revers||'Cranté';
+ const wf={'Cranté':t=>t<.74?.026+.085*t:t<.8?.02:.05,'En pointe':t=>t<.82?.026+.1*t:.11+.25*(t-.82),'Châle':t=>.026+.075*Math.sin(Math.min(1,t*1.05)*Math.PI*.92)}[rv]||(t=>.03+.08*t);
+ for(const s of[-1,1])add3(lapel3(P,yb,top-.02,gap,wf,s),lm);
+ const col=new G3.T.CylinderGeometry(.124,.142,.085,40,1,true,.78,Math.PI*2-1.56);col.translate(0,top+.025,0);add3(col,m);
+ sleeves3(m,opt.k||1,0);
+ const bm=plain3(0x2a1c13,.38),bt=o.bout||o.mbout;
+ if(bt==='Croisé 6×2')[[yb-.02],[yb-.12],[yb-.22]].forEach(([y])=>{btn3(P,y,-.085,1,bm);btn3(P,y,.085,1,bm)});
+ else(bt==='Droit 1 bouton'?[yb-.02]:bt==='Droit 3 boutons'?[yb-.02,yb-.15,yb-.28]:[yb-.02,yb-.14]).forEach(y=>btn3(P,y,0,1,bm));
+ if(!opt.noPockets){for(const s of[-1,1])box3(P,opt.py??.86,.205*s,1.004,.17,.05,.012,m);box3(P,1.28,.2,1.004,.1,.022,.008,m)}}
+function gilet3(id,o,k=.97,y0=.9,shirt=true){const P=sc3(PJ,k),m=mat3(id),yb=1.2,top=1.585;
+ const gap=y=>y<=yb?0:.5*((y-yb)/(top-yb))**.8;add3(torso3(P,y0,top,gap,44,72),m);
+ const n=o.gbout==='6 boutons'?6:5;for(let i=0;i<n;i++)btn3(P,yb-.02-i*(yb-y0-.06)/(n-1),0,1,plain3(0x2a1c13,.38),.013);
+ for(const s of[-1,1])box3(P,1.02,.17*s,1.004,.08,.018,.007,m)}
+function shirt3(id,o,neutral){const P=sc3(PJ,.97,.95),m=mat3(id),top=1.585,gap=y=>y>1.52?.26:0;add3(torso3(P,neutral?1.0:.72,top,gap,48,72),m);
+ const band=new G3.T.CylinderGeometry(.12,.128,.072,40,1,true,.2,Math.PI*2-.4);band.translate(0,top+.03,0);add3(band,m);
+ const col=o.col||'Italien',pts={'Italien':[[-.012,1.63],[-.1,1.62],[-.094,1.53]],'Français':[[-.012,1.63],[-.078,1.625],[-.06,1.51]],'Boutonné':[[-.01,1.63],[-.064,1.625],[-.044,1.49]],'Mao':null}[col];
+ if(pts)for(const s of[-1,1]){const g=new G3.T.BufferGeometry();g.setAttribute('position',new G3.T.Float32BufferAttribute(pts.flatMap(([x,y])=>[s*x,y,.118+(y<1.56?.012:0)]),3));g.setAttribute('uv',new G3.T.Float32BufferAttribute([0,0,1,0,0,1],2));g.computeVertexNormals();add3(g,m)}
+ box3(P,(neutral?1.26:1.12),0,1.004,.034,neutral?.52:.8,.004,m);
+ const bm=plain3(0xf2efe8,.35);for(let i=0;i<(neutral?3:6);i++)btn3(P,1.46-i*.12,0,1.01,bm,.009);
+ if(o.poche==='Avec poche')box3(P,1.3,.17,1.004,.1,.12,.004,m);
+ sleeves3(m,.86,0,o.poign==='Mousquetaires'?.1:.065)}
+
+function build3(s){const{grp}=G3;while(grp.children.length){const c=grp.children.pop();c.geometry.dispose()}
+ const m=mod(s.mod),o={...defO(),...(s.o||{})},f=s.fab,neutralP=f==='noir'?'marine':'noir';
+ switch(m.cat){
+  case'costumes':pants3(f,o,true);if(m.id==='3p'){gilet3(f,o,.955,1.0)}shirtV(1.585,1.0,'Italien',true);jacket3(f,o,{satin:m.id==='smok',rev:m.id==='smok'&&o.revers==='Cranté'?'Châle':o.revers});break;
+  case'vestes':pants3(neutralP,defO(),true);shirtV(1.585,1.0,'Italien',m.id!=='blazer');jacket3(f,o);break;
+  case'pantalons':pants3(f,o);shirt3('popeline',{col:'Italien'},true);break;
+  case'gilets':pants3(neutralP,defO(),true);shirt3('popeline',{col:'Italien'},true);gilet3(f,o,.985,.9);shirtV(1.585,1.18,'Italien',true);break;
+  case'chemises':pants3('noir',defO(),true);shirt3(f,o,false);break;
+  case'manteaux':{pants3('noir',defO(),true);shirtV(1.585,1.0,'Italien',true);const long=m.id==='pard',P=[[long?.12:.5,.43,.27],[.7,.405,.255],...sc3(PJ.slice(2),1.06,1.08)];P[P.length-1]=[1.6,.14,.115];
+   jacket3(f,{...o,bout:o.mbout==='Croisé 6×2'?'Croisé 6×2':'Droit 3 boutons',revers:o.mrev},{P,yb:1.08,gT:.6,k:1.1,py:long?.72:.78});break}}
+ draw3()}
+function mount3(s){const w=$('g3w');if(!w)return;
+ if(G3.fail)return;
+ if(!G3.r){load3().then(()=>{if(!G3.r&&!init3()){G3.fail=true;return}mount3(st)}).catch(()=>{G3.fail=true});return}
+ const fb=w.querySelector('.fallback');if(fb)fb.remove();if(G3.c.parentNode!==w)w.prepend(G3.c);build3(s);size3()}
+
+function renderCmd(){const v=$('vCmd'),m=mod(st.mod),f=fab(st.fab),y=scrollY;
+ const pool=FAB.filter(x=>x.t===m.t),fl=pool.filter(x=>(!ff.col||x.col===ff.col)&&(!ff.mot||x.mot===ff.mot)&&(!ff.sai||x.sai===ff.sai));
+ const vals=k=>[...new Set(pool.map(x=>x[k]))];
+ const miss=need().filter(x=>!prof.m[x.k]).length;
+ let b='';
+ if(tab==='tissu')b=`<p class="pk">Modèle</p><div class="mods">${MOD.filter(x=>x.cat===m.cat).map(x=>`<button class="mopt" data-mod="${x.id}" aria-pressed="${x.id===st.mod}"><b>${x.n}</b><small>${x.d}</small></button>`).join('')}</div>
+  <p class="pk">Tissu</p><div class="fil">${[['col','Couleur'],['mot','Motif'],['sai','Saison']].map(([k,n])=>`<label>${n}<select data-ff="${k}"><option value="">Tous</option>${vals(k).map(o=>`<option ${ff[k]===o?'selected':''}>${o}</option>`).join('')}</select></label>`).join('')}</div>
+  <p class="small">${fl.length} tissu${fl.length>1?'s':''} · appuyez sur « i » pour la fiche détaillée</p>
+  <div class="fgrid">${fl.map(x=>`<div class="fcard${x.id===st.fab?' on':''}"><button class="fsw" data-fab="${x.id}" style="background:${x.c}" aria-label="Choisir ${x.n}" aria-pressed="${x.id===st.fab}"></button><button class="finfo" data-info="${x.id}" aria-label="Fiche du tissu ${x.n}">i</button><b>${x.n}</b><span class="price">${euro(Math.round(x.p*m.k))}</span></div>`).join('')||'<div class="empty">Aucun tissu pour ces filtres.</div>'}</div>`;
+ if(tab==='style')b=optsFor(m).map(o=>`<p class="pk">${o.n}</p><div class="sgrid">${o.v.map(val=>`<button class="sopt" data-o="${o.k}" data-v="${esc(val)}" aria-pressed="${st.o[o.k]===val}">${VIS.includes(o.k)?`<div class="jk mini">${preview({...st,o:{...st.o,[o.k]:val}})}</div>`:o.k==='doub'?`<span class="lin" style="background:${LIN[val]}"></span>`:''}<b>${esc(val)}</b>${o.x&&o.x[val]?`<small>+ ${euro(o.x[val])}</small>`:''}</button>`).join('')}</div>`).join('')
+  +(canInit(m)?`<p class="pk">Initiales brodées</p><label class="small">Jusqu'à 3 lettres, + 25 €<input id="init" maxlength="3" value="${esc(st.init)}"></label>`:'');
+ if(tab==='mesures'){const ms=need();b=`<div class="est"><p class="pk" style="margin-top:0">Estimation rapide</p><p class="small" style="margin:0 0 12px">Votre taille, votre poids et votre morphologie suffisent pour une première version de toutes vos mesures. Vous les ajustez ensuite une à une ; le tailleur les vérifie avant la coupe.</p>
+  <div class="row"><label>Taille (cm)<input id="haut" inputmode="numeric" value="${esc(prof.haut)}" placeholder="178"></label><label>Poids (kg)<input id="poids" inputmode="numeric" value="${esc(prof.poids)}" placeholder="75"></label>
+  <label>Épaules<select id="epaules">${['Tombantes','Normales','Carrées'].map(x=>`<option ${prof.epaules===x?'selected':''}>${x}</option>`).join('')}</select></label><label>Ventre<select id="ventre">${['Plat','Léger','Marqué'].map(x=>`<option ${prof.ventre===x?'selected':''}>${x}</option>`).join('')}</select></label></div>
+  <button class="btn p" id="calc" style="margin-top:12px">Calculer mes mesures</button></div>
+  <label class="chk"><input type="checkbox" id="rdv" ${prof.rdv?'checked':''}> Je préfère que le tailleur prenne mes mesures en atelier</label>
+  <p class="pk">Vos mesures · ${ms.length} pour ce modèle</p>
+  <div class="mes"><div class="fig"><svg viewBox="0 0 200 410" aria-label="Silhouette"><g class="body"><circle cx="100" cy="38" r="22"/><rect x="92" y="56" width="16" height="18"/><path d="M62 86 Q100 74 138 86 L134 160 Q142 195 140 214 L60 214 Q58 195 66 160 Z"/><path d="M62 86 L47 150 L40 214 L50 216 L59 155 L67 112 Z M138 86 L153 150 L160 214 L150 216 L141 155 L133 112 Z"/><path d="M60 214 L99 214 L95 402 L72 402 Z M101 214 L140 214 L128 402 L105 402 Z"/></g>
+  ${ms.map(x=>`<g class="mk ${active===x.k?'on':''}" data-mk="${x.k}">${x.sh}</g>`).join('')}</svg></div>
+  <div class="mlist">${ms.map(x=>{const val=prof.m[x.k],bad=val&&(val<x.min||val>x.max);return `<div class="mfield ${active===x.k?'on':''}" data-f="${x.k}"><label for="m-${x.k}">${x.n}</label><div class="u"><input id="m-${x.k}" data-m="${x.k}" inputmode="decimal" value="${esc(val||'')}" placeholder="${x.min}–${x.max}"><span>cm</span></div><p class="tip">${x.tip}</p>${bad?`<p class="warn">Valeur inhabituelle (attendu entre ${x.min} et ${x.max} cm).</p>`:''}</div>`}).join('')}</div></div>`}
+ v.innerHTML=`<div class="cfgw"><div class="stagec"><div class="cats" role="group" aria-label="Familles">${CAT.map(c=>`<button data-cat="${c.id}" aria-pressed="${m.cat===c.id}">${c.n}</button>`).join('')}</div>
+ <div class="g3w" id="g3w"><div class="jk big fallback">${preview(st)}</div><div class="g3c"><button class="rb" data-rot="-1" aria-label="Tourner à gauche">↺</button><span>Glissez pour tourner</span><button class="rb" data-rot="1" aria-label="Tourner à droite">↻</button></div></div><div class="chip"><span class="dot" style="background:${f.c}"></span><span><b>${f.n}</b>${f.comp} · ${f.d}</span></div></div>
+ <div class="panel"><div class="ptabs" role="tablist">${[['tissu','Tissu'],['style','Style'],['mesures','Mesures']].map(([k,n],i)=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}"><i>${i+1}</i>${n}${k==='mesures'&&!prof.rdv&&miss?`<em>${miss}</em>`:''}</button>`).join('')}</div>
+ <div class="pbody">${b}${err?`<p class="warn">${esc(err)}</p>`:''}</div>
+ <div class="pbar"><div class="pt"><small>${m.n}</small><b>${euro(price(st))}</b></div><div class="pba">${tab!=='mesures'?`<button class="btn" id="nextTab">${tab==='tissu'?'Style':'Mesures'} →</button>`:''}<button class="btn p" id="add">Ajouter au panier</button></div></div></div></div>
+ ${modalHtml()}${toast?`<div class="toast" role="status">${esc(toast)} · <a href="#panier">Voir le panier (${cart.length})</a></div>`:''}`;
+ scrollTo(0,y);bindCmd();mount3(st);v.querySelectorAll('[data-rot]').forEach(x=>x.onclick=()=>{G3.rot+=+x.dataset.rot*Math.PI/4;draw3()})}
+
+function pickMod(id){const m=mod(id);st.mod=m.id;if(fab(st.fab).t!==m.t)st.fab=FAB.find(f=>f.t===m.t).id;ff={col:'',mot:'',sai:''};err='';save();renderCmd()}
+function bindCmd(){const v=$('vCmd'),q=s=>v.querySelectorAll(s);
+ q('[data-cat]').forEach(b=>b.onclick=()=>pickMod(MOD.find(x=>x.cat===b.dataset.cat).id));
+ q('[data-mod]').forEach(b=>b.onclick=()=>pickMod(b.dataset.mod));
+ q('[data-fab],[data-pick]').forEach(b=>b.onclick=()=>{st.fab=b.dataset.fab||b.dataset.pick;modal=null;save();renderCmd()});
+ q('[data-info]').forEach(b=>b.onclick=()=>{modal=b.dataset.info;renderCmd();const x=v.querySelector('.mod .x');if(x)x.focus()});
+ q('[data-close]').forEach(b=>b.onclick=e=>{if(e.target===b){modal=null;renderCmd()}});
+ q('[data-ff]').forEach(s=>s.onchange=()=>{ff[s.dataset.ff]=s.value;renderCmd()});
+ q('[data-o]').forEach(b=>b.onclick=()=>{st.o[b.dataset.o]=b.dataset.v;save();renderCmd()});
+ const go=t=>{tab=t;err='';renderCmd();const p=v.querySelector('.panel');if(p&&p.getBoundingClientRect().top<0)p.scrollIntoView()};
+ q('[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+ if($('nextTab'))$('nextTab').onclick=()=>go(tab==='tissu'?'style':'mesures');
+ q('[data-m]').forEach(i=>{i.onfocus=()=>{active=i.dataset.m;q('.mk').forEach(g=>g.classList.toggle('on',g.dataset.mk===active));q('.mfield').forEach(f=>f.classList.toggle('on',f.dataset.f===active))};
+  i.onchange=()=>{const n=parseFloat(i.value.replace(',','.'));if(isNaN(n))delete prof.m[i.dataset.m];else prof.m[i.dataset.m]=n;save();renderCmd()}});
+ ['haut','poids','epaules','ventre'].forEach(k=>{const e=$(k);if(e)e.oninput=e.onchange=()=>{prof[k]=e.value;save()}});
+ if($('init'))$('init').oninput=e=>{st.init=e.target.value.toUpperCase();save();const p=v.querySelector('.pt b');if(p)p.textContent=euro(price(st))};
+ if($('rdv'))$('rdv').onchange=e=>{prof.rdv=e.target.checked;save();renderCmd()};
+ if($('calc'))$('calc').onclick=()=>{if(estimate()){err='';toast='Mesures estimées : vérifiez-les ci-dessous';save();renderCmd()}else{err='Indiquez une taille (140 à 215 cm) et un poids (40 à 180 kg).';renderCmd()}};
+ if($('add'))$('add').onclick=addToCart}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal){modal=null;renderCmd()}});
+let toastT;
+function addToCart(){const m=mod(st.mod),miss=need().filter(x=>!prof.m[x.k]);
+ if(!prof.rdv&&miss.length){tab='mesures';err=`Il manque ${miss.length} mesure${miss.length>1?'s':''}. Utilisez l'estimation rapide, complétez-les, ou cochez la prise de mesures en atelier.`;return renderCmd()}
+ cart.push({id:Date.now().toString(36),mod:st.mod,fab:st.fab,o:Object.fromEntries(optsFor(m).map(x=>[x.k,st.o[x.k]])),init:canInit(m)?st.init:'',prix:price(st)});
+ err='';toast=`${m.n} ajouté au panier`;save();updCart();renderCmd();clearTimeout(toastT);toastT=setTimeout(()=>{toast='';const t=document.querySelector('.toast');if(t)t.remove()},6000)}
+
+function renderCart(){const v=$('vCart');
+ if(sent){v.innerHTML=PH('Merci','Votre commande est entre les mains du tailleur.')+`<div class="wrap band"><div class="done-card"><h2>Commande envoyée</h2><p class="lead">Référence <b>${esc(sent.id)}</b>. Le tailleur vérifie vos mesures et vous recontacte${who.email?' à '+esc(who.email):''} pour valider.</p><a class="cta" href="#commande" id="again">Créer une autre pièce</a></div>${mineHtml()}</div>`;
+  $('again').onclick=()=>{sent=null};return}
+ const tot=cart.reduce((a,i)=>a+(+i.prix||0),0),ms=needOf(cart),miss=ms.filter(x=>!prof.m[x.k]).length;
+ let h=`<div class="cartg"><div>${cart.length?cart.map((it,i)=>{const m=mod(it.mod),f=fab(it.fab);return `<article class="ci"><div class="jk">${preview(it)}</div><div><h3>${m.n}</h3><p class="small">${f.n}</p><p class="small">${esc(optLine(it))}${it.init?' · initiales '+esc(it.init):''}</p><div class="cia"><button class="lnk" data-edit="${i}">Modifier</button><button class="lnk" data-del="${i}">Retirer</button></div></div><b class="price">${euro(+it.prix||0)}</b></article>`}).join('')
+  :`<div class="empty">Votre panier est vide.<br><a class="cta" href="#commande" style="margin-top:14px">Créer une pièce</a></div>`}
+  ${cart.length?`<div class="msum"><b>Mesures</b><span>${prof.rdv?'Prise de mesures en atelier demandée':miss?`${miss} mesure${miss>1?'s':''} manquante${miss>1?'s':''}`:`${ms.length} mesures renseignées`}</span><button class="lnk" id="editM">Modifier mes mesures</button></div><a class="lnk" href="#commande">+ Ajouter une autre pièce</a>`:''}</div>
+  <aside class="aside"><h3 style="margin-top:0">Récapitulatif</h3><dl class="sum2"><dt>${cart.length} article${cart.length>1?'s':''}</dt><dd>${euro(tot)}</dd><dt>Essayage et retouches</dt><dd>Compris</dd></dl><div class="total"><span>Total</span><b>${euro(tot)}</b></div>
+  <p class="pk">Vos coordonnées</p><label>Nom et prénom *<input id="nom" autocomplete="name" value="${esc(who.nom)}"></label><label>E-mail *<input id="email" type="email" autocomplete="email" value="${esc(who.email)}"></label><label>Téléphone<input id="tel" type="tel" autocomplete="tel" value="${esc(who.tel)}"></label>
+  <label>Remarques<textarea id="notes" rows="3" placeholder="Occasion, date souhaitée, coupe…">${esc(who.notes)}</textarea></label>
+  ${err?`<p class="warn">${esc(err)}</p>`:''}<button class="btn p" id="send" style="width:100%;margin-top:14px" ${cart.length?'':'disabled'}>Envoyer la commande</button><p class="small">Aucun paiement en ligne : le tailleur vous recontacte pour valider.</p></aside></div>`;
+ v.innerHTML=PH('Votre panier','Vérifiez vos pièces, puis envoyez la commande au tailleur.')+`<div class="wrap band">${h}</div>`;
+ v.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.del,1);save();updCart();renderCart()});
+ v.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const it=cart.splice(+b.dataset.edit,1)[0];st={mod:it.mod,fab:it.fab,o:{...defO(),...it.o},init:it.init||''};tab='style';save();updCart();location.hash='#commande'});
+ if($('editM'))$('editM').onclick=()=>{tab='mesures';location.hash='#commande'};
+ ['nom','email','tel','notes'].forEach(k=>{const e=$(k);if(e)e.oninput=()=>{who[k]=e.value;save()}});
+ if($('send'))$('send').onclick=sendOrder}
+
+async function sendOrder(){const ms=needOf(cart),miss=ms.filter(x=>!prof.m[x.k]);
+ if(!cart.length)return;
+ if(!who.nom.trim()||!/^\S+@\S+\.\S+$/.test(who.email)){err='Indiquez votre nom et une adresse e-mail valide.';return renderCart()}
+ if(!prof.rdv&&miss.length){err=`Il manque ${miss.length} mesure(s) : ${miss.map(x=>x.n).join(', ')}.`;return renderCart()}
+ const o={id:'C-'+Date.now().toString(36).toUpperCase(),date:today(),articles:cart.map(({id,...r})=>r),m:Object.fromEntries(ms.filter(x=>prof.m[x.k]).map(x=>[x.k,prof.m[x.k]])),rdv:prof.rdv,haut:prof.haut,poids:prof.poids,epaules:prof.epaules,ventre:prof.ventre,notes:who.notes,prix:cart.reduce((a,i)=>a+(+i.prix||0),0),statut:'Nouvelle'};
+ const b=$('send');b.disabled=true;b.textContent='Envoi…';
+ try{if(db&&uid){const ref=db.doc('orders/'+uid),cur=await ref.get(),list=cur.exists?[...(cur.data().commandes||[])]:[];list.push(o);await ref.set({nom:who.nom,email:who.email,tel:who.tel,maj:today(),commandes:list})}
+  else{orders.unshift({...o,uid:'demo-'+o.id,nom:who.nom,email:who.email,tel:who.tel});mine={commandes:[...(mine?.commandes||[]),o]}}
+  sent=o;cart=[];err='';save();updCart();renderCart();renderAt();scrollTo(0,0)}
+ catch(e){err=e&&e.code==='invalid_argument'?"Vous n'avez pas les droits pour envoyer une commande sur cette page. Demandez au tailleur un accès « Contributeur ».":"L'envoi a échoué, réessayez dans un instant.";renderCart()}}
+
+function mineHtml(){const c=mine&&mine.commandes||[];if(!c.length)return'';
+ return `<h3>Mes commandes</h3><table><thead><tr><th>Référence</th><th>Date</th><th>Articles</th><th>Statut</th></tr></thead><tbody>${c.slice().reverse().map(o=>`<tr><td>${esc(o.id)}</td><td>${esc(o.date)}</td><td>${arts(o).map(a=>esc(mod(a.mod).n)).join(', ')}</td><td><span class="pill ${esc(o.statut)}">${esc(o.statut)}</span></td></tr>`).join('')}</tbody></table>`}
+const SLOTS=()=>[['hero','Grande photo d\'accueil','L\'atelier, le tailleur au travail'],...CAT.map(c=>['cat-'+c.id,c.n,'Collection, un vêtement de la famille']),['sf','Savoir-faire','Prise de mesures, coupe, couture'],...FAB.map(f=>['fab-'+f.id,f.n,'Gros plan du tissu (remplace aussi la texture du configurateur)'])];
+function photosPanel(){
+ if(demo||!assets)return `<section class="band"><h2>Photos du site</h2><p class="lead">Ouvrez cette page en étant connecté comme propriétaire pour ajouter vos photos.</p></section>`;
+ return `<section class="band" id="photos-site"><div class="sh"><div><h2>Photos du site</h2><p class="lead" style="margin:6px 0 0">Ajoutez vos vraies photos : elles remplacent les dessins pour tous les visiteurs. Format portrait conseillé, lumière naturelle.</p></div><p class="small" id="upMsg">${esc(upMsg)}</p></div>
+ <div class="slots">${SLOTS().map(([k,n,d])=>{const u=pic(k),f=k.startsWith('fab-')&&fab(k.slice(4));return `<div class="slot"><div class="th" style="${u?`background:url('${u}') center/cover`:f?`background:${f.c0}`:''}">${u||f?'':'<span>Dessin actuel</span>'}</div><b>${esc(n)}</b><small>${esc(d)}</small><div class="sa"><label class="btn p">${u?'Remplacer':'Ajouter'}<input type="file" accept="image/*" data-slot="${k}" hidden></label>${u?`<button class="btn" data-rm="${k}">Retirer</button>`:''}</div></div>`}).join('')}</div></section>`}
+async function shrink(file,max=1800){const bmp=await createImageBitmap(file),r=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*r);c.height=Math.round(bmp.height*r);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(res=>c.toBlob(res,'image/jpeg',.86))}
+async function savePh(next){await db.doc('site/photos').set(next)}
+function bindPhotos(){const v=$('vAt');
+ v.querySelectorAll('[data-slot]').forEach(i=>i.onchange=async()=>{const f=i.files[0],k=i.dataset.slot;if(!f)return;upMsg='Envoi de la photo…';$('upMsg').textContent=upMsg;
+  try{const blob=await shrink(f),r=await assets.upload(blob,{type:'image/jpeg'}),old=ph[k];await savePh({...ph,[k]:r.id});if(okId(old)&&old!==r.id)assets.delete(old).catch(()=>{});upMsg='Photo enregistrée.'}
+  catch(e){upMsg=e&&e.code==='too_large'?'Photo trop lourde.':e&&e.code==='quota_or_state'?'Espace de stockage plein.':"L'envoi a échoué, réessayez."}
+  const m=$('upMsg');if(m)m.textContent=upMsg});
+ v.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{const k=b.dataset.rm,old=ph[k],n={...ph};delete n[k];try{await savePh(n);if(okId(old))assets.delete(old).catch(()=>{});upMsg='Photo retirée.'}catch(e){upMsg='La suppression a échoué.'}const m=$('upMsg');if(m)m.textContent=upMsg})}
+function rerender(){const y=scrollY,h=location.hash.slice(1);renderHome();if(h==='commande')renderCmd();else if(h==='atelier')renderAt();else if(h==='panier')renderCart();scrollTo(0,y)}
+function renderAt(){const v=$('vAt');
+ if(!isTailor){v.innerHTML=PH('Espace tailleur','Accès réservé.')+`<div class="wrap band"><div class="empty">L'espace tailleur est réservé au propriétaire de la page et à ses éditeurs.</div></div>`;return}
+ const q=fQ.toLowerCase(),list=orders.filter(o=>(!fS||o.statut===fS)&&(!q||(o.nom+' '+o.id+' '+o.email+' '+arts(o).map(a=>mod(a.mod).n).join(' ')).toLowerCase().includes(q)));
+ if(sel&&!orders.find(o=>o.id===sel))sel=null;if(!sel&&list[0])sel=list[0].id;
+ const o=orders.find(x=>x.id===sel),cnt=STAT.map(s=>[s,orders.filter(x=>x.statut===s).length]).filter(x=>x[1]);
+ let h=`<h2>Commandes reçues</h2><p class="lead">${orders.length} commande(s) · ${cnt.map(([s,n])=>`${n} ${s.toLowerCase()}`).join(' · ')||'aucune pour le moment'}</p><div class="ws"><div>
+ <div class="filters"><input id="fq" placeholder="Client, référence, article" value="${esc(fQ)}" aria-label="Rechercher"><select id="fs" aria-label="Filtrer par statut"><option value="">Tous les statuts</option>${STAT.map(s=>`<option ${fS===s?'selected':''}>${s}</option>`).join('')}</select></div>
+ <div class="ol">${list.length?list.map(x=>{const a=arts(x);return `<button class="oc" data-id="${esc(x.id)}" aria-pressed="${x.id===sel}"><span class="s" style="background:${fab(a[0]?.fab).c}"></span><span><b>${esc(x.nom)}</b><small>${a.length>1?a.length+' articles':esc(mod(a[0]?.mod).n)} · ${esc(x.date)}</small></span><span class="pill ${esc(x.statut)}">${esc(x.statut)}</span></button>`}).join(''):'<div class="empty">Aucune commande.</div>'}</div></div><div>`;
+ if(o){const a=arts(o),ms=needOf(a);
+  h+=`<article class="det"><div class="dhead"><div><h2 style="font-size:28px">${esc(o.nom)}</h2><p class="small" style="margin:4px 0 0">${esc(o.email)}${o.tel?' · '+esc(o.tel):''} · ${esc(o.id)} · reçue le ${esc(o.date)}</p></div>
+  <label>Statut<select id="stat">${STAT.map(s=>`<option ${o.statut===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
+  <h3>Articles · ${euro(+o.prix||0)}</h3>${a.map(it=>{const m=mod(it.mod);return `<div class="art"><div class="jk">${preview(it)}</div><div class="sum"><dl><dt>Article</dt><dd>${esc(m.n)}</dd><dt>Tissu</dt><dd>${esc(fab(it.fab).n)}</dd>${optsFor(m).map(x=>`<dt>${x.n}</dt><dd>${esc(it.o?.[x.k]||'—')}</dd>`).join('')}${canInit(m)?`<dt>Initiales</dt><dd>${esc(it.init||'—')}</dd>`:''}<dt>Prix</dt><dd class="price">${euro(+it.prix||0)}</dd></dl></div></div>`}).join('')}
+  <h3>Morphologie</h3><p style="margin:0">${esc(o.haut||'—')} cm · ${esc(o.poids||'—')} kg · épaules ${esc((o.epaules||'').toLowerCase())} · ventre ${esc((o.ventre||'').toLowerCase())}</p>
+  <h3>Mesures ${o.rdv?'<span class="pill">Prise en atelier demandée</span>':''}</h3>
+  <table><tbody>${ms.map(x=>{const val=o.m?.[x.k],bad=val&&(val<x.min||val>x.max);return `<tr><td>${x.n}</td><td class="n">${val?esc(val)+' cm':'—'}${bad?' <span class="warn">à vérifier</span>':''}</td></tr>`}).join('')}</tbody></table>
+  ${o.notes?`<h3>Remarques du client</h3><p style="margin:0;white-space:pre-wrap">${esc(o.notes)}</p>`:''}
+  <div class="nav2"><button class="btn" id="copy">Copier la fiche</button><span class="small" id="cmsg"></span></div></article>`}
+ v.innerHTML=PH('Espace tailleur','Les fiches de vos clients, prêtes pour la coupe.')+`<div class="wrap band">${h}</div></div></div><div class="wrap">${photosPanel()}</div>`;bindPhotos();
+ const fq=$('fq');fq.oninput=()=>{fQ=fq.value;renderAt();const n=$('fq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+ $('fs').onchange=e=>{fS=e.target.value;renderAt()};
+ v.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{sel=b.dataset.id;renderAt()});
+ if(o){const a=arts(o);$('stat').onchange=e=>setStatus(o,e.target.value);
+  $('copy').onclick=async()=>{const t=[`Commande ${o.id} — ${o.nom} (${o.email}${o.tel?', '+o.tel:''})`,...a.map((it,i)=>{const m=mod(it.mod);return `${i+1}. ${m.n}, ${fab(it.fab).n} — ${optsFor(m).map(x=>`${x.n} : ${it.o?.[x.k]||'—'}`).join(' · ')}${it.init?' · Initiales : '+it.init:''} (${it.prix} €)`}),`Morphologie : ${o.haut||'?'} cm, ${o.poids||'?'} kg, épaules ${o.epaules}, ventre ${o.ventre}`,o.rdv?'Prise de mesures en atelier demandée':'',...needOf(a).map(x=>`${x.n} : ${o.m?.[x.k]??'—'} cm`),o.notes?'Remarques : '+o.notes:''].filter(Boolean).join('\n');
+   try{await navigator.clipboard.writeText(t);$('cmsg').textContent='Fiche copiée.'}catch(e){$('cmsg').textContent='Copie refusée par le navigateur.'}}}}
+
+async function setStatus(o,s){
+ if(db&&!demo){try{const ref=db.doc('orders/'+o.uid),cur=await ref.get();if(!cur.exists)return;const list=(cur.data().commandes||[]).map(c=>c.id===o.id?{...c,statut:s}:c);await ref.update({commandes:list})}catch(e){const c=$('cmsg');if(c)c.textContent='La mise à jour a échoué.'}}
+ else{o.statut=s;renderAt()}}
+
+let lastV='';
+function route(){const h=location.hash.slice(1),v={commande:'c',atelier:'a',panier:'p'}[h]||'h';
+ $('vHome').hidden=v!=='h';$('vCmd').hidden=v!=='c';$('vAt').hidden=v!=='a';$('vCart').hidden=v!=='p';
+ document.querySelectorAll('.menu a').forEach(a=>a.toggleAttribute('aria-current',v==='h'&&a.getAttribute('href')==='#'+h));
+ updCart();
+ if(v==='h'){if(!$('vHome').firstChild)renderHome();const t=h&&h!=='accueil'&&document.getElementById(h);if(t)t.scrollIntoView();else if(lastV!=='h'||h==='accueil')scrollTo(0,0)}
+ else{if(lastV!==v)scrollTo(0,0);v==='c'?renderCmd():v==='p'?renderCart():renderAt()}
+ lastV=v}
+addEventListener('hashchange',route);
+
+function startDemo(){if(demo)return;demo=true;isTailor=true;$('demo').hidden=false;
+ orders=[{id:'C-EXEMPLE3',uid:'d3',nom:'Sophie Lambert',email:'s.lambert@exemple.fr',tel:'07 45 12 90 33',date:'02/12/2026 09:05',mod:'chH',fab:'oxford',m:{cou:36,carrure:40,poitrine:92,taille:78,manche:60,poignet:16,chemise:74},haut:'168',poids:'58',epaules:'Tombantes',ventre:'Plat',o:{col:'Italien',poign:'Mousquetaires',coupe:'Ajustée',poche:'Sans poche'},init:'SL',notes:'Deux chemises identiques si possible.',prix:179,statut:'Nouvelle'},
+  {id:'C-EXEMPLE2',uid:'d2',nom:'Karim Benali',email:'k.benali@exemple.fr',tel:'',date:'01/12/2026 18:40',articles:[{mod:'2p',fab:'marine',o:{revers:'Cranté',bout:'Croisé 6×2',fente:'Deux fentes',doub:'Bordeaux',pinces:'Une pince',bas:'Sans revers',ceint:'Passants'},init:'',prix:750},{mod:'chH',fab:'popeline',o:{col:'Français',poign:'Simples',coupe:'Ajustée',poche:'Sans poche'},init:'KB',prix:154}],mod:'2p',fab:'marine',m:{},rdv:true,haut:'175',poids:'72',epaules:'Carrées',ventre:'Plat',o:{revers:'Cranté',bout:'Croisé 6×2',fente:'Deux fentes',doub:'Bordeaux',pinces:'Une pince',bas:'Sans revers',ceint:'Passants'},init:'',notes:"Je passerai à l'atelier un samedi matin.",prix:904,statut:'Validée'},
+  {id:'C-EXEMPLE1',uid:'d1',nom:'Julien Moreau',email:'julien.moreau@exemple.fr',tel:'06 12 34 56 78',date:'28/11/2026 10:14',mod:'3p',fab:'galles',m:{carrure:46,poitrine:102,taille:90,manche:64,veste:76,gilet:60,bassin:104,cuisse:60,entrejambe:82,pantalon:106},haut:'182',poids:'80',epaules:'Normales',ventre:'Léger',o:{revers:'En pointe',bout:'Droit 2 boutons',fente:'Deux fentes',doub:'Bleu nuit',gdos:'Doublure satinée',gbout:'5 boutons',pinces:'Sans pince',bas:'Revers 4 cm',ceint:'Pattes de serrage'},init:'JM',notes:'Pour un mariage le 14 février. Coupe plutôt ajustée.',prix:1036,statut:'En coupe'}];
+ route()}
+
+route();
+(async()=>{const t=setTimeout(()=>{if(!db)startDemo()},10000);
+ try{db=await claude.use('db');const u=await claude.use('user');clearTimeout(t);
+  if(!db||!u){db=null;return startDemo()}
+  uid=await u.id();isTailor=!!(await u.canEdit());
+  try{assets=await claude.use('assets')}catch(e){assets=null}
+  db.doc('site/photos').onSnapshot(s=>{ph=s.exists?{...s.data()}:{};applyPh();rerender()},()=>{});
+  if(!uid){db=null;return startDemo()}
+  db.doc('orders/'+uid).onSnapshot(s=>{mine=s.exists?s.data():null;if(sent&&location.hash==='#panier')renderCart()},()=>{});
+  if(isTailor)db.collection('orders').onSnapshot(s=>{const a=[];s.docs.forEach(d=>{const x=d.data()||{};(x.commandes||[]).forEach(c=>a.push({...c,uid:d.id,nom:x.nom,email:x.email,tel:x.tel}))});
+   a.sort((p,q)=>String(q.id).localeCompare(String(p.id)));orders=a;if(location.hash==='#atelier')renderAt()},()=>{});
+  route()}
+ catch(e){clearTimeout(t);db=null;startDemo()}})();
+}
+
+</script>
+</body>
+</html>
