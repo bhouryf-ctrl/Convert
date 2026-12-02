@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Convert</string>
+    <string name="channel_monitor">Surveillance</string>
+    <string name="channel_alerts">Opportunités</string>
+    <string name="monitor_title">Surveillance des prix active</string>
+    <string name="monitor_text">Convert relève les prix des plateformes en continu.</string>
+    <string name="stop">Arrêter</string>
+</resources>

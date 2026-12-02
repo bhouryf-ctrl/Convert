@@ -13,6 +13,33 @@ puis ouvrez http://localhost:3000.
 Sans serveur, `index.html` s'ouvre aussi directement, mais seulement en mode simulation.
 Tests : `node test.js && node test-monitor.js`.
 
+## Application Android (.apk)
+
+Le dossier `android/` emballe la même interface dans une application Android
+(Android 8 ou plus). Le serveur Node n'y est pas nécessaire : le téléphone interroge
+lui-même les plateformes et fait tourner la surveillance.
+
+- **Construire** (JDK 17+ et SDK Android, plateforme 35) :
+  ```bash
+  cd android
+  echo "sdk.dir=$HOME/Android/Sdk" > local.properties   # chemin de votre SDK
+  ./gradlew assembleRelease
+  ```
+  L'APK est dans `android/app/build/outputs/apk/release/app-release.apk`.
+- **Installer** : copiez l'APK sur le téléphone et ouvrez-le (autorisez
+  « installer des applications inconnues »), ou `adb install app-release.apk`.
+- **Fonctionnement** : la page web est chargée dans une WebView ; `mobile.js`
+  remplace `server.js` (relais natif vers les API des plateformes, réglages et historique
+  stockés dans le téléphone, 7 jours de minutes). Un service de premier plan garde la
+  surveillance active écran éteint ou application fermée, avec une notification
+  permanente et un bouton « Arrêter ». « Activer les alertes » envoie une notification
+  Android à chaque nouvelle opportunité.
+- **Limites** : la surveillance consomme de la batterie ; certains téléphones (Xiaomi,
+  Huawei, Samsung…) arrêtent quand même les applications en arrière-plan : excluez Convert
+  de l'optimisation de la batterie. L'APK est signé avec une clé de débogage : pour le
+  mettre à jour depuis un autre ordinateur, il faudra désinstaller l'ancienne version
+  (l'historique est alors perdu).
+
 ## Données réelles : prix achat/vente de plusieurs plateformes
 
 `server.js` interroge en parallèle les API publiques (sans clé) de :

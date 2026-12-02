@@ -1,11 +1,15 @@
 /**
  * Récupération des cotations achat/vente (bid/ask) sur plusieurs plateformes.
  * API publiques, sans clé. Utilisé par server.js (côté serveur, car Kraken
- * n'autorise pas les appels directs depuis un navigateur).
+ * n'autorise pas les appels directs depuis un navigateur) et par l'application
+ * Android, qui passe par un relais natif (voir setFetch).
  *
  * Chaque plateforme renvoie une liste normalisée :
  *   { platform, base, quote, bid, ask }
+ *
+ * Fonctionne dans Node (module.exports) et dans une page (window.Platforms).
  */
+(function (root) {
 'use strict';
 
 // Devises suivies : monnaies classiques + stablecoins et cryptos qui servent de « ponts ».
@@ -29,8 +33,12 @@ const PLATFORMS = {
   binance:  { name: 'Binance',  short: 'Bn', fee: 0.10, enabled: false },
 };
 
+// Fonction qui effectue la requête HTTP ; remplaçable (application Android).
+let doFetch = (url) => fetch(url, { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'convert-arbitrage' } });
+const setFetch = (fn) => { doFetch = fn; };
+
 async function getJson(url) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'convert-arbitrage' } });
+  const res = await doFetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -118,4 +126,7 @@ async function fetchAll() {
   return { time: new Date().toISOString(), assets: ASSETS, platforms, quotes };
 }
 
-module.exports = { fetchAll, ASSETS, PLATFORMS };
+const api = { fetchAll, setFetch, ASSETS, PLATFORMS };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.Platforms = api;
+})(typeof window !== 'undefined' ? window : globalThis);

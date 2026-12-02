@@ -1,5 +1,5 @@
 /**
- * Surveillance continue des opportunités d'arbitrage (côté serveur).
+ * Surveillance continue des opportunités d'arbitrage.
  *
  * À chaque relevé (toutes les `intervalSec` secondes) :
  *  - on récupère les cotations de toutes les plateformes ;
@@ -11,16 +11,39 @@
  *    souvent d'un relevé à l'autre ; on garde celui qui a le plus rapporté.
  *    On mesure ainsi combien de temps dure une fenêtre de gain.
  *
- * Fichiers (dossier data/) :
- *  - config.json          vos réglages (frais, seuil, intervalle…)
- *  - minutes.jsonl        une ligne par minute : nombre de relevés, meilleur gain
- *  - opportunities.jsonl  une ligne par opportunité terminée
+ * Stockage : sous Node, dossier data/ (fileStorage) ; dans l'application
+ * Android, le stockage de la page (voir mobile.js). Trois entrées :
+ *  - config          vos réglages (frais, seuil, intervalle…)
+ *  - minutes         une ligne par minute : nombre de relevés, meilleur gain
+ *  - opportunities   une ligne par opportunité terminée
+ *
+ * Fonctionne dans Node (module.exports) et dans une page (window.ConvertMonitor).
  */
+(function (root) {
 'use strict';
-const fs = require('fs');
-const path = require('path');
-const A = require('./arbitrage.js');
-const { ASSETS, PLATFORMS } = require('./platforms.js');
+const isNode = typeof module !== 'undefined' && module.exports;
+const A = isNode ? require('./arbitrage.js') : root.Arbitrage;
+const { ASSETS, PLATFORMS } = isNode ? require('./platforms.js') : root.Platforms;
+
+/** Stockage dans des fichiers (Node). */
+function fileStorage(dataDir) {
+  const fs = require('fs');
+  const path = require('path');
+  fs.mkdirSync(dataDir, { recursive: true });
+  const file = (name) => path.join(dataDir, name === 'config' ? 'config.json' : `${name}.jsonl`);
+  return {
+    readConfig: () => JSON.parse(fs.readFileSync(file('config'), 'utf8')),
+    writeConfig: (c) => fs.writeFileSync(file('config'), JSON.stringify(c, null, 2)),
+    readLines(name) {
+      try {
+        return fs.readFileSync(file(name), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+      } catch (e) {
+        return [];
+      }
+    },
+    appendLine: (name, obj) => fs.appendFile(file(name), JSON.stringify(obj) + '\n', () => {}),
+  };
+}
 
 const TYPES = ['single', 'cross'];
 const DEFAULTS = {
@@ -33,38 +56,26 @@ const DEFAULTS = {
   enabled: Object.fromEntries(Object.entries(PLATFORMS).map(([id, p]) => [id, p.enabled])),
 };
 
-const readJsonl = (file) => {
-  try {
-    return fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-  } catch (e) {
-    return [];
-  }
-};
-
 class Monitor {
-  constructor({ dataDir, fetchQuotes }) {
-    this.dir = dataDir;
+  constructor({ dataDir, storage, fetchQuotes, onOpportunity }) {
+    this.store = storage || fileStorage(dataDir);
     this.fetchQuotes = fetchQuotes;
-    fs.mkdirSync(dataDir, { recursive: true });
-    this.files = {
-      config: path.join(dataDir, 'config.json'),
-      minutes: path.join(dataDir, 'minutes.jsonl'),
-      opps: path.join(dataDir, 'opportunities.jsonl'),
-    };
+    this.onOpportunity = onOpportunity || null;   // appelé à l'ouverture d'une opportunité
     this.config = { ...DEFAULTS };
     try {
-      const saved = JSON.parse(fs.readFileSync(this.files.config, 'utf8'));
-      this.config = this.validate(saved, DEFAULTS);
+      this.config = this.validate(this.store.readConfig(), DEFAULTS);
     } catch (e) { /* première exécution */ }
 
-    this.minutes = readJsonl(this.files.minutes);   // historique par minute
-    this.history = readJsonl(this.files.opps);      // opportunités terminées
+    this.minutes = this.store.readLines('minutes');        // historique par minute
+    this.history = this.store.readLines('opportunities');  // opportunités terminées
     this.bucket = null;                             // minute en cours
     this.open = new Map();                          // opportunités en cours, par clé
     this.last = null;                               // dernier relevé
     this.startedAt = Date.now();
     this.lastError = null;
     this.timer = null;
+    this.lastTickAt = 0;                            // début du dernier relevé
+    this.busy = false;                              // relevé en cours
   }
 
   /** Fusionne et contrôle une configuration reçue (rejette les valeurs absurdes). */
@@ -85,7 +96,7 @@ class Monitor {
 
   setConfig(input) {
     this.config = this.validate(input || {});
-    fs.writeFileSync(this.files.config, JSON.stringify(this.config, null, 2));
+    this.store.writeConfig(this.config);
     // Les réglages changent la définition d'une opportunité : on clôt celles en cours.
     this.closeAll(Date.now());
     return this.config;
@@ -99,14 +110,25 @@ class Monitor {
     loop();
   }
 
+  /** Relevé si le dernier date d'au moins un intervalle (réveil par l'application Android). */
+  async tickIfDue() {
+    if (this.busy || Date.now() - this.lastTickAt < this.config.intervalSec * 1000 - 500) return false;
+    await this.tick();
+    return true;
+  }
+
   async tick() {
     const t = Date.now();
+    this.lastTickAt = t;
+    this.busy = true;
     let snap;
     try {
       snap = await this.fetchQuotes();
     } catch (e) {
       this.lastError = e.message;
       return;
+    } finally {
+      this.busy = false;
     }
     this.lastError = null;
     const c = this.config;
@@ -132,6 +154,7 @@ class Monitor {
           this.open.set(key, { id: `${t}-${this.open.size}-${type}`, type, route: best.route,
             platforms: best.platforms, legs: best.legs, routes: [best.route.join('>')], firstSeen: t, lastSeen: t, ticks: 1,
             maxGainPct: best.gainPct, start: c.start, fees: { ...c.fees } });
+          if (this.onOpportunity) this.onOpportunity(this.open.get(key), c);
           console.log(`[${new Date(t).toLocaleTimeString('fr-FR')}] Opportunité ${type === 'single' ? 'une plateforme' : 'mélangée'} : ` +
             `+${best.gainPct.toFixed(4)} % ${best.route.join(' → ')} (${best.platforms.join(', ')})`);
         }
@@ -146,7 +169,7 @@ class Monitor {
   close(key, o) {
     this.open.delete(key);
     this.history.push(o);
-    fs.appendFile(this.files.opps, JSON.stringify(o) + '\n', () => {});
+    this.store.appendLine('opportunities', o);
   }
 
   closeAll() {
@@ -158,7 +181,7 @@ class Monitor {
     const m = Math.floor(t / 60000) * 60000;
     if (this.bucket && this.bucket.t !== m) {
       this.minutes.push(this.bucket);
-      fs.appendFile(this.files.minutes, JSON.stringify(this.bucket) + '\n', () => {});
+      this.store.appendLine('minutes', this.bucket);
       this.bucket = null;
     }
     if (!this.bucket) this.bucket = { t: m, n: 0, single: null, cross: null, winSingle: 0, winCross: 0 };
@@ -197,4 +220,7 @@ class Monitor {
   }
 }
 
-module.exports = { Monitor, DEFAULTS };
+const api = { Monitor, DEFAULTS, fileStorage };
+if (isNode) module.exports = api;
+else root.ConvertMonitor = api;
+})(typeof window !== 'undefined' ? window : globalThis);

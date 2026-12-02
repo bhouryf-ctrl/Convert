@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'fr.convert.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'fr.convert.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Signée avec la clé de débogage pour pouvoir l'installer directement.
+            // Pour une diffusion, remplacez par votre propre clé (signingConfigs).
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // L'interface web (dossier parent) est copiée dans les ressources de l'APK.
+    sourceSets {
+        main {
+            assets.srcDir layout.buildDirectory.dir('generated/webAssets')
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.13.1'
+}
+
+// Copie de l'application web (index.html, app.js…) dans assets/web/.
+// mobile.js, platforms.js et monitor.js remplacent le serveur Node sur le téléphone.
+def webSrc = rootProject.file('..')
+def webOut = layout.buildDirectory.dir('generated/webAssets/web')
+tasks.register('copyWeb', Copy) {
+    from(webSrc) {
+        include 'style.css', 'app.js', 'arbitrage.js', 'platforms.js', 'monitor.js', 'mobile.js'
+    }
+    from(webSrc) {
+        include 'index.html'
+        filter { String line ->
+            line.replace('<script src="arbitrage.js"></script>',
+                '<script src="arbitrage.js"></script>\n' +
+                '  <script src="platforms.js"></script>\n' +
+                '  <script src="monitor.js"></script>\n' +
+                '  <script src="mobile.js"></script>')
+        }
+    }
+    into webOut
+}
+tasks.named('preBuild') { dependsOn 'copyWeb' }
