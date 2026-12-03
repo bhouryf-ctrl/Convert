@@ -166,6 +166,9 @@ a{color:inherit}
 .g3d{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}.g3d:active{cursor:grabbing}
 .g3c{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);white-space:nowrap}
 .rb{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
+.zb{height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer}.zb[aria-pressed=true]{background:var(--ox);color:var(--oxi);border-color:var(--ox)}
+.stagec:has(.on3d){background:light-dark(#f3eee8,#2a262b)}.on3d .g3d{-webkit-mask-image:radial-gradient(120% 100% at 50% 50%,#000 72%,transparent 100%);mask-image:radial-gradient(120% 100% at 50% 50%,#000 72%,transparent 100%)}
+.g3c{z-index:2}.g3c span{background:color-mix(in srgb,var(--card) 70%,transparent);padding:4px 10px;border-radius:12px}
 @media(max-width:860px){.g3w{width:100%;height:min(64vh,520px);flex:none}.g3c{bottom:0}}
 /* panier */
 .cartg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:32px;align-items:start}
@@ -349,7 +352,9 @@ const save=()=>{try{localStorage.setItem('rc-v2',JSON.stringify({st,prof,cart,wh
 let tab='tissu',active=null,sent=null,err='',ff={col:'',mot:'',sai:''},modal=null,toast='';
 let ph={},assets=null,upMsg='';
 const okId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(x);
-const pic=k=>okId(ph[k])?'/_blob/'+ph[k]:'';
+// photos studio par défaut des collections (rendues avec le moteur 3D) ; une photo ajoutée dans l'espace tailleur les remplace
+const DEF_PH=Object.fromEntries(CAT.map(c=>['cat-'+c.id,'photos/cat-'+c.id+'.jpg']));
+const pic=k=>okId(ph[k])?'/_blob/'+ph[k]:(DEF_PH[k]||'');
 function applyPh(){FAB.forEach(f=>{const u=pic('fab-'+f.id);f.c=u?`url('${u}') center/cover no-repeat,${f.c0}`:f.c0})}
 let db=null,uid=null,isTailor=false,demo=false,orders=[],mine=null,sel=null,fQ='',fS='';
 const price=s=>{const m=mod(s.mod);return Math.round(fab(s.fab).p*m.k)+optsFor(m).reduce((a,o)=>a+((o.x&&o.x[s.o[o.k]])||0),0)+(s.init&&canInit(m)?25:0)};
@@ -448,128 +453,22 @@ function modalHtml(){if(!modal)return'';const f=fab(modal),m=mod(st.mod);
  <div class="mod-t"><h2>${f.n}</h2><dl><dt>Composition</dt><dd>${f.comp}</dd><dt>Saison et grammage</dt><dd>${f.d}</dd><dt>Couleur</dt><dd>${f.col}</dd><dt>Motif</dt><dd>${f.mot}</dd></dl>
  <p class="mod-p"><b class="price">${euro(Math.round(f.p*m.k))}</b> pour : ${m.n.toLowerCase()}</p><button class="btn p" data-pick="${f.id}">Choisir ce tissu</button></div></div></div>`}
 
-// ---- Aperçu 3D (three.js r128) : vêtements paramétriques, tissu réel, éclairage studio ----
-const G3={rot:.42,tex:{},mat:{}};
-const THREE_URL='vendor/three.min.js';
-function load3(){return G3.p||(G3.p=new Promise((res,rej)=>{if(window.THREE)return res();const s=document.createElement('script');s.src=THREE_URL;s.onload=()=>res();s.onerror=rej;document.head.appendChild(s)}))}
-function init3(){const T=window.THREE;if(!T)return false;const c=document.createElement('canvas');c.className='g3d';c.setAttribute('aria-label','Aperçu 3D du vêtement, faites glisser pour tourner');
- let r;try{r=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){return false}
- r.setPixelRatio(Math.min(devicePixelRatio||1,2));r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.08;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
- const sc=new T.Scene(),cam=new T.PerspectiveCamera(24,1,.1,60);
- sc.add(new T.HemisphereLight(0xfffaf4,0x6f625a,.62));
- const key=new T.DirectionalLight(0xfff2e6,1.35);key.position.set(2.4,3.4,3.6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
- Object.assign(key.shadow.camera,{left:-1.6,right:1.6,top:2.2,bottom:-1.2,near:.5,far:12});key.shadow.bias=-.0004;key.shadow.normalBias=.015;key.shadow.radius=3;sc.add(key);
- const rim=new T.DirectionalLight(0xdbe6ff,.75);rim.position.set(-3,2.6,-2.8);sc.add(rim);
- const fill=new T.DirectionalLight(0xfff8f0,.38);fill.position.set(-2.8,1,3);sc.add(fill);
- const fl=new T.Mesh(new T.PlaneGeometry(8,8),new T.ShadowMaterial({opacity:.16}));fl.rotation.x=-Math.PI/2;fl.position.y=-.6;fl.receiveShadow=true;sc.add(fl);
- const grp=new T.Group();sc.add(grp);
- Object.assign(G3,{T,r,c,sc,cam,grp,loader:new T.TextureLoader()});
- let dn=null;c.style.touchAction='pan-y';
- c.addEventListener('pointerdown',e=>{dn=e.clientX;try{c.setPointerCapture(e.pointerId)}catch(_){}});
- c.addEventListener('pointermove',e=>{if(dn===null)return;G3.rot+=(e.clientX-dn)*.012;dn=e.clientX;draw3()});
- const up=()=>{dn=null};c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
- G3.ro=new ResizeObserver(()=>size3());G3.ro.observe(c);return true}
-function size3(){const{c,r,cam}=G3;if(!c)return;const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;
- const t=Math.tan(cam.fov*Math.PI/360),dh=1.32/t,dw=.78/(t*cam.aspect);const d=Math.max(dh,dw);cam.position.set(0,.62,d);cam.lookAt(0,.56,0);cam.updateProjectionMatrix();draw3()}
-function draw3(){if(!G3.r)return;G3.grp.rotation.y=G3.rot;G3.r.render(G3.sc,G3.cam)}
-function tex3(id){const{T,loader,r}=G3,u=pic('fab-'+id)||('fab/'+id+'.jpg');if(G3.tex[u])return G3.tex[u];
- const t=loader.load(u,()=>draw3());t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=r.capabilities.getMaxAnisotropy();return G3.tex[u]=t}
-function mat3(id,o={}){const k=id+JSON.stringify(o);if(G3.mat[k]&&G3.mat[k].map===tex3(id))return G3.mat[k];
- return G3.mat[k]=new G3.T.MeshStandardMaterial({map:tex3(id),roughness:id==='velours'?.62:.9,metalness:0,side:G3.T.DoubleSide,...o})}
-const plain3=(color,rough=.5)=>new G3.T.MeshStandardMaterial({color:new G3.T.Color(color).convertSRGBToLinear(),roughness:rough,metalness:0,side:G3.T.DoubleSide});
-
-// profils (y, demi-largeur, profondeur)
-const PJ=[[.70,.375,.235],[.85,.36,.225],[1.0,.335,.21],[1.2,.365,.225],[1.38,.385,.215],[1.47,.405,.18],[1.53,.31,.13],[1.585,.128,.105]];
-const PP=[[.70,.36,.225],[.85,.36,.222],[1.0,.335,.205],[1.08,.335,.205]];
-const sc3=(P,k,kd=k,dy=0)=>P.map(([y,w,d])=>[y+dy,w*k,d*kd]);
-function lp(P,y){if(y<=P[0][0])return P[0];for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if(y<=b[0]){let t=(y-a[0])/(b[0]-a[0]);t=(1-Math.cos(Math.PI*t))/2;return[y,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}}return P[P.length-1]}
-const N3=2.6;
-function se(th,hw,d){const s=Math.sin(th),c=Math.cos(th);return[hw*Math.sign(s)*Math.abs(s)**(2/N3),d*Math.sign(c)*Math.abs(c)**(2/N3)]}
-function sp(P,y,x,k=1){const q=lp(P,y),hw=q[1]*k,d=q[2]*k,s=Math.min(.999,Math.abs(x)/hw),th=Math.asin(s**(N3/2))*(x<0?-1:1);return{x,y,z:d*Math.abs(Math.cos(th))**(2/N3),th}}
-function geo3(pos,uv,idx){const g=new G3.T.BufferGeometry();g.setAttribute('position',new G3.T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new G3.T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
-const UVS=.26;
-// surface de buste ; gap(y) = demi-ouverture devant (rad), a0/a1 = bornes d'angle facultatives (revers)
-function torso3(P,y0,y1,gap,rows=56,cols=80,k=1){const pos=[],uv=[],idx=[];
- for(let i=0;i<=rows;i++){const y=y0+(y1-y0)*i/rows,q=lp(P,y),g=gap?gap(y):0,per=Math.PI*(q[1]+q[2])*1.08*k;
-  let L=0,px=null,pz=null,row=[];for(let j=0;j<=cols;j++){const th=g+(2*Math.PI-2*g)*j/cols,[x,z]=se(th,q[1]*k,q[2]*k);if(px!==null)L+=Math.hypot(x-px,z-pz);px=x;pz=z;pos.push(x,y,z);row.push(L)}
-  const half=row[Math.round(cols/2)];row.forEach(l=>uv.push((l-half)/UVS,y/UVS))}
- for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;idx.push(a,b,a+1,b,b+1,a+1)}
- return geo3(pos,uv,idx)}
-// bande de revers suivant la surface du buste
-function lapel3(P,yb,yt,gap,wf,side,k=1.012,rows=30){const pos=[],uv=[],idx=[];
- for(let i=0;i<=rows;i++){const t=i/rows,y=yb+(yt-yb)*t,q=lp(P,y),g=gap(y),dth=wf(t)/q[1];
-  for(const th of [g,g+dth]){const[x,z]=se(th,q[1]*k,q[2]*k);pos.push(side*x,y,z);uv.push(side*x/UVS,y/UVS)}}
- for(let i=0;i<rows;i++){const a=i*2;idx.push(a,a+2,a+1,a+2,a+3,a+1)}
- return geo3(pos,uv,idx)}
-// tube effilé le long d'un chemin
-function tube3(pts,rads,seg=28,steps=40,cap=true){const T=G3.T,cv=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),pos=[],uv=[],idx=[];let L=0,prev=null;
- for(let i=0;i<=steps;i++){const t=i/steps,p=cv.getPointAt(t),tg=cv.getTangentAt(t),n=new T.Vector3(0,0,1).cross(tg).normalize(),b=tg.clone().cross(n).normalize();
-  const f=t*(rads.length-1),i0=Math.min(rads.length-2,Math.floor(f)),r=rads[i0]+(rads[i0+1]-rads[i0])*(f-i0);if(prev)L+=p.distanceTo(prev);prev=p;
-  for(let j=0;j<=seg;j++){const a=j/seg*Math.PI*2,v=p.clone().addScaledVector(n,Math.cos(a)*r).addScaledVector(b,Math.sin(a)*r);pos.push(v.x,v.y,v.z);uv.push(a*r/UVS,L/UVS)}}
- for(let i=0;i<steps;i++)for(let j=0;j<seg;j++){const a=i*(seg+1)+j,c=a+seg+1;idx.push(a,c,a+1,c,c+1,a+1)}
- if(cap){const p=cv.getPointAt(1),ci=pos.length/3;pos.push(p.x,p.y,p.z);uv.push(0,0);const base=steps*(seg+1);for(let j=0;j<seg;j++)idx.push(base+j,ci,base+j+1)}
- return geo3(pos,uv,idx)}
-function add3(g,m,cast=true){const me=new G3.T.Mesh(g,m);me.castShadow=cast;me.receiveShadow=true;G3.grp.add(me);return me}
-function btn3(P,y,x,k,m,r=.017){const p=sp(P,y,x,k),g=new G3.T.CylinderGeometry(r,r*.92,.008,22);g.rotateX(Math.PI/2);const me=add3(g,m,false);me.position.set(p.x+Math.sin(p.th)*.004,y,p.z+.004);me.rotation.y=p.th;return me}
-function box3(P,y,x,k,w,h,dz,m){const p=sp(P,y,x,k),g=new G3.T.BoxGeometry(w,h,dz),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*w/UVS+x/UVS,u.getY(i)*h/UVS+y/UVS);const me=add3(g,m);me.position.set(p.x,y,p.z+dz/2);me.rotation.y=p.th;return me}
-const SLV=s=>[[.345*s,1.43,0],[.42*s,1.35,0],[.47*s,1.05,.03],[.48*s,.71,.07]];
-
-function shirtV(top=1.585,from=1.0,col='Italien',tie=true){const P=sc3(PJ,.93),ms=mat3('popeline');add3(torso3(P,from,top,null,30,60),ms,false);
- const band=new G3.T.CylinderGeometry(.118,.126,.07,40,1,true,.16,Math.PI*2-.32);band.translate(0,top+.03,0);add3(band,ms);
- const pts={'Italien':[[-.012,1.63],[-.095,1.62],[-.088,1.535]],'Français':[[-.012,1.63],[-.075,1.625],[-.058,1.515]],'Boutonné':[[-.01,1.63],[-.062,1.625],[-.042,1.5]],'Mao':null}[col];
- if(pts)for(const s of[-1,1]){const g=new G3.T.BufferGeometry(),z=.112;g.setAttribute('position',new G3.T.Float32BufferAttribute(pts.flatMap(([x,y])=>[s*x,y,z+(y<1.56?.008:0)]),3));g.setAttribute('uv',new G3.T.Float32BufferAttribute([0,0,1,0,0,1],2));g.computeVertexNormals();add3(g,ms)}
- if(tie){const pos=[],uv=[],idx=[],tm=plain3(0x5e1a2c,.42),Y=[[1.585,.026],[1.545,.018],[1.3,.034],[1.08,.046],[1.03,0]];
-  Y.forEach(([y,w])=>{const z=sp(P,y,0).z+.028;pos.push(-w,y,z,w,y,z);uv.push(0,y,1,y)});for(let i=0;i<Y.length-1;i++){const a=i*2;idx.push(a,a+2,a+1,a+2,a+3,a+1)}
-  add3(geo3(pos,uv,idx),tm);const kn=add3(new G3.T.BoxGeometry(.05,.04,.03),tm);kn.position.set(0,1.57,sp(P,1.57,0).z+.034)}}
-function pants3(id,o,under=false){const m=mat3(id);if(under){add3(torso3(sc3(PP,.93),.7,1.0,null,20,64),m)}else{add3(torso3(PP,.7,1.06,null,26,72),m);add3(torso3(sc3(PP,1.03),1.03,1.085,null,4,72),m)}
- for(const s of[-1,1]){add3(tube3([[.172*s,.86,0],[.168*s,.3,.01],[.152*s,-.58,.025]],[.168,.135,.108]),m);
-  if(o.bas==='Revers 4 cm')add3(tube3([[.152*s,-.53,.025],[.152*s,-.585,.025]],[.113,.113],28,2,false),m)}
- if(under)return;
- if(o.ceint==='Pattes de serrage')for(const s of[-1,1])box3(PP,1.055,.33*s,1.04,.05,.03,.012,m);
- else for(const x of[-.27,-.12,.12,.27])box3(PP,1.055,x,1.035,.014,.06,.008,m);
- if(o.pinces&&o.pinces!=='Sans pince')for(const x of(o.pinces==='Deux pinces'?[-.2,-.13,.13,.2]:[-.17,.17]))box3(PP,.98,x,1.004,.004,.09,.003,new G3.T.MeshStandardMaterial({color:0,transparent:true,opacity:.22}))}
-function sleeves3(m,k=1,dy=0,cuff=null,cm=m){for(const s of[-1,1]){const P=SLV(s).map(([x,y,z])=>[x,y+dy*(y<1.4?1:0),z]);add3(tube3(P,[.09*k,.092*k,.08*k,.068*k]),m);
- if(cuff){const e=P[3],h=cuff;add3(tube3([[e[0],e[1]+h,e[2]-.005],[e[0],e[1]-.004,e[2]]],[.072*k,.072*k],28,2,false),cm)}}}
-
-function jacket3(id,o,opt={}){const P=opt.P||PJ,m=mat3(id),yb=opt.yb??(o.bout==='Droit 1 bouton'?1.04:o.bout==='Croisé 6×2'?1.12:1.1),gT=opt.gT??.62,top=P[P.length-1][0];
- const gap=y=>y<=yb?0:gT*((y-yb)/(top-yb))**.9;add3(torso3(P,P[0][0],top,gap),m);
- const lm=opt.satin?plain3(0x0e0e10,.28):m,rv=opt.rev||o.revers||'Cranté';
- const wf={'Cranté':t=>t<.74?.026+.085*t:t<.8?.02:.05,'En pointe':t=>t<.82?.026+.1*t:.11+.25*(t-.82),'Châle':t=>.026+.075*Math.sin(Math.min(1,t*1.05)*Math.PI*.92)}[rv]||(t=>.03+.08*t);
- for(const s of[-1,1])add3(lapel3(P,yb,top-.02,gap,wf,s),lm);
- const col=new G3.T.CylinderGeometry(.124,.142,.085,40,1,true,.78,Math.PI*2-1.56);col.translate(0,top+.025,0);add3(col,m);
- sleeves3(m,opt.k||1,0);
- const bm=plain3(0x2a1c13,.38),bt=o.bout||o.mbout;
- if(bt==='Croisé 6×2')[[yb-.02],[yb-.12],[yb-.22]].forEach(([y])=>{btn3(P,y,-.085,1,bm);btn3(P,y,.085,1,bm)});
- else(bt==='Droit 1 bouton'?[yb-.02]:bt==='Droit 3 boutons'?[yb-.02,yb-.15,yb-.28]:[yb-.02,yb-.14]).forEach(y=>btn3(P,y,0,1,bm));
- if(!opt.noPockets){for(const s of[-1,1])box3(P,opt.py??.86,.205*s,1.004,.17,.05,.012,m);box3(P,1.28,.2,1.004,.1,.022,.008,m)}}
-function gilet3(id,o,k=.97,y0=.9,shirt=true){const P=sc3(PJ,k),m=mat3(id),yb=1.2,top=1.585;
- const gap=y=>y<=yb?0:.5*((y-yb)/(top-yb))**.8;add3(torso3(P,y0,top,gap,44,72),m);
- const n=o.gbout==='6 boutons'?6:5;for(let i=0;i<n;i++)btn3(P,yb-.02-i*(yb-y0-.06)/(n-1),0,1,plain3(0x2a1c13,.38),.013);
- for(const s of[-1,1])box3(P,1.02,.17*s,1.004,.08,.018,.007,m)}
-function shirt3(id,o,neutral){const P=sc3(PJ,.97,.95),m=mat3(id),top=1.585,gap=y=>y>1.52?.26:0;add3(torso3(P,neutral?1.0:.72,top,gap,48,72),m);
- const band=new G3.T.CylinderGeometry(.12,.128,.072,40,1,true,.2,Math.PI*2-.4);band.translate(0,top+.03,0);add3(band,m);
- const col=o.col||'Italien',pts={'Italien':[[-.012,1.63],[-.1,1.62],[-.094,1.53]],'Français':[[-.012,1.63],[-.078,1.625],[-.06,1.51]],'Boutonné':[[-.01,1.63],[-.064,1.625],[-.044,1.49]],'Mao':null}[col];
- if(pts)for(const s of[-1,1]){const g=new G3.T.BufferGeometry();g.setAttribute('position',new G3.T.Float32BufferAttribute(pts.flatMap(([x,y])=>[s*x,y,.118+(y<1.56?.012:0)]),3));g.setAttribute('uv',new G3.T.Float32BufferAttribute([0,0,1,0,0,1],2));g.computeVertexNormals();add3(g,m)}
- box3(P,(neutral?1.26:1.12),0,1.004,.034,neutral?.52:.8,.004,m);
- const bm=plain3(0xf2efe8,.35);for(let i=0;i<(neutral?3:6);i++)btn3(P,1.46-i*.12,0,1.01,bm,.009);
- if(o.poche==='Avec poche')box3(P,1.3,.17,1.004,.1,.12,.004,m);
- sleeves3(m,.86,0,o.poign==='Mousquetaires'?.1:.065)}
-
-function build3(s){const{grp}=G3;while(grp.children.length){const c=grp.children.pop();c.geometry.dispose()}
- const m=mod(s.mod),o={...defO(),...(s.o||{})},f=s.fab,neutralP=f==='noir'?'marine':'noir';
- switch(m.cat){
-  case'costumes':pants3(f,o,true);if(m.id==='3p'){gilet3(f,o,.955,1.0)}shirtV(1.585,1.0,'Italien',true);jacket3(f,o,{satin:m.id==='smok',rev:m.id==='smok'&&o.revers==='Cranté'?'Châle':o.revers});break;
-  case'vestes':pants3(neutralP,defO(),true);shirtV(1.585,1.0,'Italien',m.id!=='blazer');jacket3(f,o);break;
-  case'pantalons':pants3(f,o);shirt3('popeline',{col:'Italien'},true);break;
-  case'gilets':pants3(neutralP,defO(),true);shirt3('popeline',{col:'Italien'},true);gilet3(f,o,.985,.9);shirtV(1.585,1.18,'Italien',true);break;
-  case'chemises':pants3('noir',defO(),true);shirt3(f,o,false);break;
-  case'manteaux':{pants3('noir',defO(),true);shirtV(1.585,1.0,'Italien',true);const long=m.id==='pard',P=[[long?.12:.5,.43,.27],[.7,.405,.255],...sc3(PJ.slice(2),1.06,1.08)];P[P.length-1]=[1.6,.14,.115];
-   jacket3(f,{...o,bout:o.mbout==='Croisé 6×2'?'Croisé 6×2':'Droit 3 boutons',revers:o.mrev},{P,yb:1.08,gT:.6,k:1.1,py:long?.72:.78});break}}
- draw3()}
+// ---- Aperçu 3D (moteur Atelier3D, three.js) : buste de tailleur, vêtements à l'échelle, tissus réels, éclairage studio ----
+const G3={rot:.5,key:''};
+const dark3=()=>matchMedia('(prefers-color-scheme: dark)').matches;
+function load3(){return G3.p||(G3.p=new Promise((res,rej)=>{if(window.Atelier3D)return res();const s=document.createElement('script');s.src='vendor/atelier3d.js';s.onload=()=>res();s.onerror=rej;document.head.appendChild(s)}))}
+function init3(){if(!window.Atelier3D||!Atelier3D.supported())return false;const c=document.createElement('canvas');c.className='g3d';c.setAttribute('role','img');c.setAttribute('aria-label','Aperçu 3D du vêtement, faites glisser pour tourner, touchez deux fois pour voir les détails');
+ try{G3.v=Atelier3D.create(c,{texUrl:id=>pic('fab-'+id)||('fab/'+id+'.jpg'),dark:dark3(),rot:G3.rot})}catch(e){return false}
+ G3.c=c;G3.r=true;matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>G3.v.setDark(dark3()));return true}
+function draw3(){if(G3.v)G3.v.render()}
+function size3(){if(G3.v)G3.v.resize()}
+function build3(s){const spec={mod:s.mod,fab:s.fab,o:{...defO(),...(s.o||{})}},k=JSON.stringify(spec)+'|'+(pic('fab-'+s.fab)||'');if(k===G3.key)return;G3.key=k;G3.v.set(spec)}
+function zoom3(b){if(!G3.v)return;const on=G3.v.detail(!G3.v.view);b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?'Vue entière':'Détails'}
 function mount3(s){const w=$('g3w');if(!w)return;
  if(G3.fail)return;
  if(!G3.r){load3().then(()=>{if(!G3.r&&!init3()){G3.fail=true;return}mount3(st)}).catch(()=>{G3.fail=true});return}
- const fb=w.querySelector('.fallback');if(fb)fb.remove();if(G3.c.parentNode!==w)w.prepend(G3.c);build3(s);size3()}
+ const fb=w.querySelector('.fallback');if(fb)fb.remove();w.classList.add('on3d');if(G3.c.parentNode!==w)w.prepend(G3.c);build3(s);size3();
+ const z=w.querySelector('[data-zoom]');if(z){z.setAttribute('aria-pressed',G3.v.view?'true':'false');z.textContent=G3.v.view?'Vue entière':'Détails'}}
 
 function renderCmd(){const v=$('vCmd'),m=mod(st.mod),f=fab(st.fab),y=scrollY;
  const pool=FAB.filter(x=>x.t===m.t),fl=pool.filter(x=>(!ff.col||x.col===ff.col)&&(!ff.mot||x.mot===ff.mot)&&(!ff.sai||x.sai===ff.sai));
@@ -592,12 +491,12 @@ function renderCmd(){const v=$('vCmd'),m=mod(st.mod),f=fab(st.fab),y=scrollY;
   ${ms.map(x=>`<g class="mk ${active===x.k?'on':''}" data-mk="${x.k}">${x.sh}</g>`).join('')}</svg></div>
   <div class="mlist">${ms.map(x=>{const val=prof.m[x.k],bad=val&&(val<x.min||val>x.max);return `<div class="mfield ${active===x.k?'on':''}" data-f="${x.k}"><label for="m-${x.k}">${x.n}</label><div class="u"><input id="m-${x.k}" data-m="${x.k}" inputmode="decimal" value="${esc(val||'')}" placeholder="${x.min}–${x.max}"><span>cm</span></div><p class="tip">${x.tip}</p>${bad?`<p class="warn">Valeur inhabituelle (attendu entre ${x.min} et ${x.max} cm).</p>`:''}</div>`}).join('')}</div></div>`}
  v.innerHTML=`<div class="cfgw"><div class="stagec"><div class="cats" role="group" aria-label="Familles">${CAT.map(c=>`<button data-cat="${c.id}" aria-pressed="${m.cat===c.id}">${c.n}</button>`).join('')}</div>
- <div class="g3w" id="g3w"><div class="jk big fallback">${preview(st)}</div><div class="g3c"><button class="rb" data-rot="-1" aria-label="Tourner à gauche">↺</button><span>Glissez pour tourner</span><button class="rb" data-rot="1" aria-label="Tourner à droite">↻</button></div></div><div class="chip"><span class="dot" style="background:${f.c}"></span><span><b>${f.n}</b>${f.comp} · ${f.d}</span></div></div>
+ <div class="g3w" id="g3w"><div class="jk big fallback">${preview(st)}</div><div class="g3c"><button class="rb" data-rot="-1" aria-label="Tourner à gauche">↺</button><span>Glissez pour tourner</span><button class="rb" data-rot="1" aria-label="Tourner à droite">↻</button><button class="zb" data-zoom aria-pressed="false">Détails</button></div></div><div class="chip"><span class="dot" style="background:${f.c}"></span><span><b>${f.n}</b>${f.comp} · ${f.d}</span></div></div>
  <div class="panel"><div class="ptabs" role="tablist">${[['tissu','Tissu'],['style','Style'],['mesures','Mesures']].map(([k,n],i)=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}"><i>${i+1}</i>${n}${k==='mesures'&&!prof.rdv&&miss?`<em>${miss}</em>`:''}</button>`).join('')}</div>
  <div class="pbody">${b}${err?`<p class="warn">${esc(err)}</p>`:''}</div>
  <div class="pbar"><div class="pt"><small>${m.n}</small><b>${euro(price(st))}</b></div><div class="pba">${tab!=='mesures'?`<button class="btn" id="nextTab">${tab==='tissu'?'Style':'Mesures'} →</button>`:''}<button class="btn p" id="add">Ajouter au panier</button></div></div></div></div>
  ${modalHtml()}${toast?`<div class="toast" role="status">${esc(toast)} · <a href="#panier">Voir le panier (${cart.length})</a></div>`:''}`;
- scrollTo(0,y);bindCmd();mount3(st);v.querySelectorAll('[data-rot]').forEach(x=>x.onclick=()=>{G3.rot+=+x.dataset.rot*Math.PI/4;draw3()})}
+ scrollTo(0,y);bindCmd();mount3(st);v.querySelectorAll('[data-rot]').forEach(x=>x.onclick=()=>{if(G3.v)G3.v.turn(+x.dataset.rot*Math.PI/4)});const zb=v.querySelector('[data-zoom]');if(zb)zb.onclick=()=>zoom3(zb)}
 
 function pickMod(id){const m=mod(id);st.mod=m.id;if(fab(st.fab).t!==m.t)st.fab=FAB.find(f=>f.t===m.t).id;ff={col:'',mot:'',sai:''};err='';save();renderCmd()}
 function bindCmd(){const v=$('vCmd'),q=s=>v.querySelectorAll(s);
@@ -660,7 +559,7 @@ const SLOTS=()=>[['hero','Grande photo d\'accueil','L\'atelier, le tailleur au t
 function photosPanel(){
  if(demo||!assets)return `<section class="band"><h2>Photos du site</h2><p class="lead">Ouvrez cette page en étant connecté comme propriétaire pour ajouter vos photos.</p></section>`;
  return `<section class="band" id="photos-site"><div class="sh"><div><h2>Photos du site</h2><p class="lead" style="margin:6px 0 0">Ajoutez vos vraies photos : elles remplacent les dessins pour tous les visiteurs. Format portrait conseillé, lumière naturelle.</p></div><p class="small" id="upMsg">${esc(upMsg)}</p></div>
- <div class="slots">${SLOTS().map(([k,n,d])=>{const u=pic(k),f=k.startsWith('fab-')&&fab(k.slice(4));return `<div class="slot"><div class="th" style="${u?`background:url('${u}') center/cover`:f?`background:${f.c0}`:''}">${u||f?'':'<span>Dessin actuel</span>'}</div><b>${esc(n)}</b><small>${esc(d)}</small><div class="sa"><label class="btn p">${u?'Remplacer':'Ajouter'}<input type="file" accept="image/*" data-slot="${k}" hidden></label>${u?`<button class="btn" data-rm="${k}">Retirer</button>`:''}</div></div>`}).join('')}</div></section>`}
+ <div class="slots">${SLOTS().map(([k,n,d])=>{const u=pic(k),f=k.startsWith('fab-')&&fab(k.slice(4));return `<div class="slot"><div class="th" style="${u?`background:url('${u}') center/cover`:f?`background:${f.c0}`:''}">${u||f?'':'<span>Dessin actuel</span>'}</div><b>${esc(n)}</b><small>${esc(d)}</small><div class="sa"><label class="btn p">${okId(ph[k])||DEF_PH[k]?'Remplacer':'Ajouter'}<input type="file" accept="image/*" data-slot="${k}" hidden></label>${okId(ph[k])?`<button class="btn" data-rm="${k}">Retirer</button>`:''}</div></div>`}).join('')}</div></section>`}
 async function shrink(file,max=1800){const bmp=await createImageBitmap(file),r=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*r);c.height=Math.round(bmp.height*r);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(res=>c.toBlob(res,'image/jpeg',.86))}
 async function savePh(next){await db.doc('site/photos').set(next)}
 function bindPhotos(){const v=$('vAt');

@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id=c></canvas><script src="../app/src/main/assets/www/vendor/atelier3d.js"></script><script>
+const q=JSON.parse(decodeURIComponent(location.hash.slice(1)||'{}'));const c=document.getElementById('c');c.style.width=(q.w||600)+'px';c.style.height=(q.h||800)+'px';
+const v=Atelier3D.create(c,{dark:!!q.dark,texUrl:id=>'../app/src/main/assets/www/fab/'+id+'.jpg',pixelRatio:q.pr||1,rot:q.rot??.5,ao:q.ao!==false});
+if(q.fr)v.framing=q.fr;if(q.paper){v.paper.color.set(q.paper);v.sc.background=new Atelier3D.THREE.Color(q.bg||q.paper)}if(q.wNeed)v.wNeed=q.wNeed;if(q.camDy!=null)v.camDy=q.camDy;if(q.camX)v.camX=q.camX;v.resize();v.set(q.spec||{mod:'2p',fab:'marine',o:{}});if(q.detail){v.viewT=1;v.view=1;v._frame()}
+v.whenReady().then(()=>{v.render(true);setTimeout(()=>window.DONE=1,100)});window.V=v;
+</script>

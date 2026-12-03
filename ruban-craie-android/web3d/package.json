@@ -1,0 +1,12 @@
+{
+  "name": "atelier3d",
+  "private": true,
+  "description": "Moteur 3D du configurateur Ruban & Craie (three.js), compilé dans app/src/main/assets/www/vendor/atelier3d.js",
+  "scripts": {
+    "build": "esbuild src/atelier3d.js --bundle --minify --format=iife --target=chrome80 --legal-comments=external --outfile=../app/src/main/assets/www/vendor/atelier3d.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.187.0"
+  }
+}
