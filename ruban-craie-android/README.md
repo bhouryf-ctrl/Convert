@@ -4,7 +4,7 @@ Le site « Faty Habilleur » empaqueté en application Android (WebView).
 Tout est embarqué dans l'APK : pages, étoffes, polices (Bodoni Moda, Jost) et three.js pour l'aperçu 3D.
 L'application fonctionne donc sans connexion.
 
-- APK prêt à installer : `dist/FatyHabilleur-1.3.apk` (Android 7.0 et plus)
+- APK prêt à installer : `dist/FatyHabilleur-1.4.apk` (Android 7.0 et plus)
 - Le site lui-même : `app/src/main/assets/www/index.html`
 
 ## Installer sur un téléphone
@@ -43,6 +43,6 @@ Style « mannequin invisible » (vêtement seul), plans Silhouette / Buste / Dé
 
 ## Photos des collections
 
-`app/src/main/assets/www/photos/cat-*.jpg` sont des rendus du moteur 3D.
+`app/src/main/assets/www/photos/` contient de vraies photos libres de droits (CC0, voir `PHOTOS.md`).
 Pour les remplacer par de vraies photos, remplacer ces fichiers (800×1000, JPEG)
 ou les téléverser depuis l'espace tailleur de l'application.

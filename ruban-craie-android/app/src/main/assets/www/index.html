@@ -352,7 +352,7 @@ let tab='tissu',active=null,sent=null,err='',ff={col:'',mot:'',sai:''},modal=nul
 let ph={},assets=null,upMsg='';
 const okId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{8,64}$/.test(x);
 // photos studio par défaut des collections (rendues avec le moteur 3D) ; une photo ajoutée dans l'espace tailleur les remplace
-const DEF_PH=Object.fromEntries(CAT.map(c=>['cat-'+c.id,'photos/cat-'+c.id+'.jpg']));
+const DEF_PH={...Object.fromEntries(CAT.map(c=>['cat-'+c.id,'photos/cat-'+c.id+'.jpg'])),hero:'photos/hero.jpg'};
 const pic=k=>okId(ph[k])?'/_blob/'+ph[k]:(DEF_PH[k]||'');
 function applyPh(){FAB.forEach(f=>{const u=pic('fab-'+f.id);f.c=u?`url('${u}') center/cover no-repeat,${f.c0}`:f.c0})}
 let db=null,uid=null,isTailor=false,demo=false,orders=[],mine=null,sel=null,fQ='',fS='';
@@ -413,7 +413,7 @@ function renderHome(){
  <p class="lede">Choisissez l'étoffe, prenez vos mesures avec notre guide pas à pas, réglez chaque détail. Notre tailleur trace votre patron et vous accueille pour l'essayage.</p>
  <div class="acts"><a class="cta light" href="#commande">Créer mon costume</a><a class="cta ghost" href="#collections">Voir les collections</a></div>
  <div class="facts"><div><b>dès ${euro(minP('costumes'))}</b><span>le costume deux pièces</span></div><div><b>4 à 6 sem.</b><span>de la commande à la livraison</span></div><div><b>1 essayage</b><span>retouches comprises</span></div></div></div>
- ${pic('hero')?`<div class="pframe hero-ph"><img src="${pic('hero')}" alt="L'atelier Faty Habilleur"></div>`:heroArt()}</div></div></section>
+ ${pic('hero')?`<div class="pframe hero-ph"><img src="${pic('hero')}" alt="Costume bleu marine, cravate à pois et pochette"></div>`:heroArt()}</div></div></section>
  <div class="trust"><div class="wrap">${[['M4 12l5 5L20 6','Mesures vérifiées par le tailleur avant la coupe'],['M12 3v18M3 12h18','Essayage et retouches compris'],['M5 4h14v16l-7-4-7 4z','Vos mesures gardées pour vos prochaines pièces'],['M3 7h18M3 12h18M3 17h12','Aperçu en direct de chaque détail']].map(([d,t])=>`<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></div>`).join('')}</div></div>
  <section class="band"><div class="wrap"><div class="sh"><div><p class="kick">Comment ça marche</p><h2>Du choix de l'étoffe à l'essayage, en quatre temps</h2></div><p>Tout se prépare en ligne en une vingtaine de minutes. Le tailleur reçoit votre fiche et vous rappelle pour valider.</p></div>
  <ol class="how">${[['choisir','Choisir','Une famille, un modèle, puis l\'étoffe parmi notre sélection.'],['mesurer','Mesurer','Un guide illustré montre où placer le ruban, mesure par mesure. Ou venez à l\'atelier.'],['perso','Personnaliser','Revers, boutonnage, doublure, col, initiales : chaque détail est à vous.'],['essayer','Essayer et recevoir','Un essayage pendant le montage, les retouches, puis la livraison.']].map(([k,t,p])=>`<li><svg viewBox="0 0 48 48">${ICO[k]}</svg><h3>${t}</h3><p>${p}</p></li>`).join('')}</ol></div></section>
