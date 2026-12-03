@@ -1,4 +1,4 @@
-// Fathi Haute Couture — aperçu 3D du configurateur.
+// Faty Habilleur — aperçu 3D du configurateur.
 // Vêtements paramétriques en mètres réels, portés sur un buste de tailleur, éclairage studio.
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -751,9 +751,11 @@ function label(V, S) {
   if (!V._lab) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d');
     g.fillStyle = '#1d1a22'; g.fillRect(0, 0, 256, 96); g.strokeStyle = '#b89a5e'; g.lineWidth = 3; g.strokeRect(8, 8, 240, 80);
-    g.fillStyle = '#d9c08a'; g.textAlign = 'center'; g.font = '600 40px Georgia, serif'; g.fillText('FATHI', 128, 50);
-    g.font = '15px Georgia, serif'; g.fillText('HAUTE COUTURE', 128, 74);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const t = new THREE.CanvasTexture(c);
+    const draw = () => { g.fillStyle = '#0e0d0f'; g.fillRect(0, 0, 256, 96); g.strokeStyle = '#b89a5e'; g.lineWidth = 3; g.strokeRect(8, 8, 240, 80);
+      g.fillStyle = '#d9c08a'; g.textAlign = 'center'; g.font = '40px "Great Vibes", Georgia, serif'; g.fillText('Faty Habilleur', 128, 52);
+      g.font = '600 12px Jost, sans-serif'; g.fillText('S U R   M E S U R E', 128, 76); t.needsUpdate = true; };
+    draw(); if (document.fonts) document.fonts.load('40px "Great Vibes"').then(() => { draw(); V.render(true); }).catch(() => {}); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     V._lab = new THREE.MeshPhysicalMaterial({map: t, roughness: .6, sheen: .6, sheenRoughness: .4, sheenColor: new THREE.Color(.6, .5, .3), side: THREE.DoubleSide});
   }
   const pos = [], uv = [], ix = [], NU = 8, NV = 2, y0 = 1.466, y1 = 1.49;
