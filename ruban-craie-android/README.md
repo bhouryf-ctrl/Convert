@@ -1,10 +1,10 @@
-# Ruban & Craie — application Android
+# Fathi Haute Couture — application Android
 
-Le site « Ruban & Craie, tailleur » empaqueté en application Android (WebView).
+Le site « Fathi Haute Couture » empaqueté en application Android (WebView).
 Tout est embarqué dans l'APK : pages, étoffes, polices (Bodoni Moda, Jost) et three.js pour l'aperçu 3D.
 L'application fonctionne donc sans connexion.
 
-- APK prêt à installer : `dist/RubanCraie-1.1.apk` (Android 7.0 et plus)
+- APK prêt à installer : `dist/FathiHauteCouture-1.2.apk` (Android 7.0 et plus)
 - Le site lui-même : `app/src/main/assets/www/index.html`
 
 ## Installer sur un téléphone

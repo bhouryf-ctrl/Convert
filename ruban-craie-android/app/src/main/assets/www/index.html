@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ruban & Craie, tailleur</title>
+<title>Fathi Haute Couture, tailleur</title>
 <link href="fonts.css" rel="stylesheet">
 <style>
 /* VOICE: maison de tailleur parisienne, calme, précise, généreuse en air.
@@ -26,7 +26,7 @@ a{color:inherit}
 /* en-tête */
 .hd{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .hd .wrap{display:flex;align-items:center;gap:20px;min-height:68px;flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:500 24px "Bodoni Moda",Didot,serif;white-space:nowrap}.logo em{font-style:italic;font-weight:400;color:var(--chalk)}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:500 24px "Bodoni Moda",Didot,serif;white-space:nowrap}.logo em{font-style:italic;font-weight:400;color:var(--chalk);font-size:.82em;letter-spacing:.01em}
 .logo svg{width:30px;height:30px}
 .menu{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
 .menu a{text-decoration:none;padding:10px 12px;border-radius:8px;font-size:15px;color:var(--mute);min-height:44px;display:flex;align-items:center}
@@ -249,7 +249,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 </head>
 <body>
 <header class="hd"><div class="wrap">
- <a class="logo" href="#accueil" aria-label="Ruban & Craie, accueil"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M4 26 L15 4 L26 26 Z" fill="var(--chalk)"/><path d="M2 20 Q15 12 28 20" stroke="var(--tape)" stroke-width="4" fill="none"/></svg><span>Ruban <em>&amp;</em> Craie</span></a>
+ <a class="logo" href="#accueil" aria-label="Fathi Haute Couture, accueil"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M4 26 L15 4 L26 26 Z" fill="var(--chalk)"/><path d="M2 20 Q15 12 28 20" stroke="var(--tape)" stroke-width="4" fill="none"/></svg><span>Fathi <em>Haute Couture</em></span></a>
  <nav class="menu" aria-label="Navigation"><a href="#collections">Collections</a><a href="#etoffes">Étoffes</a><a href="#savoir-faire">Savoir-faire</a><a href="#tarifs">Tarifs</a><a href="#contact">Atelier</a></nav>
  <a class="cartl" href="#panier" aria-label="Panier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z M9 8V6a3 3 0 0 1 6 0v2"/></svg><span id="cartN">0</span></a>
  <a class="cta" href="#commande">Créer mon costume</a>
@@ -261,7 +261,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:8px 6px;b
 <section id="vCart" hidden></section>
 <section id="vAt" hidden></section>
 </main>
-<footer class="ft"><div class="wrap"><span>© 2026 Ruban & Craie · Tailleur sur mesure</span><span>Nom, coordonnées, tarifs et délais d'exemple, à adapter · <a href="#atelier">Espace tailleur</a></span></div></footer>
+<footer class="ft"><div class="wrap"><span>© 2026 Fathi Haute Couture · Tailleur sur mesure</span><span>Nom, coordonnées, tarifs et délais d'exemple, à adapter · <a href="#atelier">Espace tailleur</a></span></div></footer>
 <script>
 {
 const FAB=[
@@ -413,7 +413,7 @@ function renderHome(){
  <p class="lede">Choisissez l'étoffe, prenez vos mesures avec notre guide pas à pas, réglez chaque détail. Notre tailleur trace votre patron et vous accueille pour l'essayage.</p>
  <div class="acts"><a class="cta light" href="#commande">Créer mon costume</a><a class="cta ghost" href="#collections">Voir les collections</a></div>
  <div class="facts"><div><b>dès ${euro(minP('costumes'))}</b><span>le costume deux pièces</span></div><div><b>4 à 6 sem.</b><span>de la commande à la livraison</span></div><div><b>1 essayage</b><span>retouches comprises</span></div></div></div>
- ${pic('hero')?`<div class="pframe hero-ph"><img src="${pic('hero')}" alt="L'atelier Ruban & Craie"></div>`:heroArt()}</div></div></section>
+ ${pic('hero')?`<div class="pframe hero-ph"><img src="${pic('hero')}" alt="L'atelier Fathi Haute Couture"></div>`:heroArt()}</div></div></section>
  <div class="trust"><div class="wrap">${[['M4 12l5 5L20 6','Mesures vérifiées par le tailleur avant la coupe'],['M12 3v18M3 12h18','Essayage et retouches compris'],['M5 4h14v16l-7-4-7 4z','Vos mesures gardées pour vos prochaines pièces'],['M3 7h18M3 12h18M3 17h12','Aperçu en direct de chaque détail']].map(([d,t])=>`<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${t}</span></div>`).join('')}</div></div>
  <section class="band"><div class="wrap"><div class="sh"><div><p class="kick">Comment ça marche</p><h2>Du choix de l'étoffe à l'essayage, en quatre temps</h2></div><p>Tout se prépare en ligne en une vingtaine de minutes. Le tailleur reçoit votre fiche et vous rappelle pour valider.</p></div>
  <ol class="how">${[['choisir','Choisir','Une famille, un modèle, puis l\'étoffe parmi notre sélection.'],['mesurer','Mesurer','Un guide illustré montre où placer le ruban, mesure par mesure. Ou venez à l\'atelier.'],['perso','Personnaliser','Revers, boutonnage, doublure, col, initiales : chaque détail est à vous.'],['essayer','Essayer et recevoir','Un essayage pendant le montage, les retouches, puis la livraison.']].map(([k,t,p])=>`<li><svg viewBox="0 0 48 48">${ICO[k]}</svg><h3>${t}</h3><p>${p}</p></li>`).join('')}</ol></div></section>
@@ -428,7 +428,7 @@ function renderHome(){
  <table class="tarifs"><tbody>${CAT.map(c=>`<tr><td>${c.n}</td><td class="d">${MOD.filter(m=>m.cat===c.id).map(m=>m.n).join(' · ')}<small>${c.d}</small></td><td class="n">dès ${euro(minP(c.id))}</td></tr>`).join('')}</tbody></table></div></section>
  <section class="band alt" id="faq"><div class="wrap"><div class="sh"><div><p class="kick">Questions fréquentes</p><h2>Avant de vous lancer</h2></div></div><div class="faq">${[['Combien de temps faut-il ?',"Comptez quatre à six semaines entre la validation de votre commande et la livraison, essayage compris."],['Je ne sais pas prendre mes mesures.',"Le guide illustré vous accompagne mesure par mesure. Si vous préférez, cochez la prise de mesures en atelier : le tailleur s'en charge lors d'un rendez-vous."],["Et si le vêtement ne tombe pas parfaitement ?","Un essayage a lieu pendant le montage, et les retouches nécessaires sont comprises dans le prix."],['Puis-je apporter mon propre tissu ?',"Oui, sur demande. Indiquez-le dans les remarques de votre commande : le tailleur vous confirmera le métrage nécessaire."],['Comment se passe le paiement ?',"Un acompte est demandé à la validation de la commande par le tailleur, le solde à la livraison."]].map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></div></section>
  <section class="band contact" id="contact"><div class="wrap"><div><h2>Passez nous voir à l'atelier</h2><p style="opacity:.85;max-width:30em">Pour toucher les étoffes, faire prendre vos mesures ou votre essayage. Sur rendez-vous.</p><a class="cta light" href="#commande" style="margin-top:12px">Commencer en ligne</a></div>
- <dl><dt>Atelier</dt><dd>Paris, sur rendez-vous</dd><dt>Horaires</dt><dd>Du mardi au samedi, 10 h – 19 h</dd><dt>Téléphone</dt><dd>01 23 45 67 89</dd><dt>E-mail</dt><dd>contact@rubanetcraie.fr</dd></dl></div></section>`;
+ <dl><dt>Atelier</dt><dd>Paris, sur rendez-vous</dd><dt>Horaires</dt><dd>Du mardi au samedi, 10 h – 19 h</dd><dt>Téléphone</dt><dd>01 23 45 67 89</dd><dt>E-mail</dt><dd>contact@fathi-hautecouture.fr</dd></dl></div></section>`;
  $('vHome').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const m=MOD.find(x=>x.cat===b.dataset.go);st.mod=m.id;if(fab(st.fab).t!==m.t)st.fab=FAB.find(f=>f.t===m.t).id;tab='tissu';save();location.hash='#commande'});
  const rail=$('rail'),by=d=>rail.scrollBy({left:d*rail.clientWidth*.8,behavior:'smooth'});$('rl').onclick=()=>by(-1);$('rr').onclick=()=>by(1);
  rail.tabIndex=0;rail.onkeydown=e=>{if(e.key==='ArrowLeft')by(-1);if(e.key==='ArrowRight')by(1)};

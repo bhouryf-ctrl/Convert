@@ -1,4 +1,4 @@
-// Ruban & Craie — aperçu 3D du configurateur.
+// Fathi Haute Couture — aperçu 3D du configurateur.
 // Vêtements paramétriques en mètres réels, portés sur un buste de tailleur, éclairage studio.
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -751,8 +751,8 @@ function label(V, S) {
   if (!V._lab) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d');
     g.fillStyle = '#1d1a22'; g.fillRect(0, 0, 256, 96); g.strokeStyle = '#b89a5e'; g.lineWidth = 3; g.strokeRect(8, 8, 240, 80);
-    g.fillStyle = '#d9c08a'; g.textAlign = 'center'; g.font = '600 34px Georgia, serif'; g.fillText('RUBAN CRAIE', 128, 50);
-    g.font = '15px Georgia, serif'; g.fillText('SUR MESURE  ·  PARIS', 128, 74);
+    g.fillStyle = '#d9c08a'; g.textAlign = 'center'; g.font = '600 40px Georgia, serif'; g.fillText('FATHI', 128, 50);
+    g.font = '15px Georgia, serif'; g.fillText('HAUTE COUTURE', 128, 74);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     V._lab = new THREE.MeshPhysicalMaterial({map: t, roughness: .6, sheen: .6, sheenRoughness: .4, sheenColor: new THREE.Color(.6, .5, .3), side: THREE.DoubleSide});
   }

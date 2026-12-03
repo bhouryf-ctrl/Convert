@@ -17,7 +17,7 @@ import android.webkit.WebViewClient;
 
 import androidx.webkit.WebViewAssetLoader;
 
-/** Affiche le site Ruban & Craie, embarqué dans les assets, dans une WebView plein écran. */
+/** Affiche le site Fathi Haute Couture, embarqué dans les assets, dans une WebView plein écran. */
 public class MainActivity extends Activity {
 
     private static final String HOST = "appassets.androidplatform.net";
