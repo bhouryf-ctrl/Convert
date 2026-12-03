@@ -4,7 +4,7 @@ Le site « Ruban & Craie, tailleur » empaqueté en application Android (WebView
 Tout est embarqué dans l'APK : pages, étoffes, polices (Bodoni Moda, Jost) et three.js pour l'aperçu 3D.
 L'application fonctionne donc sans connexion.
 
-- APK prêt à installer : `dist/RubanCraie-1.0.apk` (Android 7.0 et plus)
+- APK prêt à installer : `dist/RubanCraie-1.1.apk` (Android 7.0 et plus)
 - Le site lui-même : `app/src/main/assets/www/index.html`
 
 ## Installer sur un téléphone
@@ -28,3 +28,21 @@ keyPassword=...
 ```
 
 Garder ce fichier de clé : il faut la même clé pour publier des mises à jour de l'application.
+
+## Configurateur 3D
+
+Le moteur 3D (`web3d/src/atelier3d.js`, basé sur three.js) est compilé dans
+`app/src/main/assets/www/vendor/atelier3d.js` :
+
+```
+cd web3d && npm install && npm run build
+```
+
+Style « mannequin invisible » (vêtement seul), plans Silhouette / Buste / Détail / Dos.
+`web3d/harness.html` sert à produire des rendus de test.
+
+## Photos des collections
+
+`app/src/main/assets/www/photos/cat-*.jpg` sont des rendus du moteur 3D.
+Pour les remplacer par de vraies photos, remplacer ces fichiers (800×1000, JPEG)
+ou les téléverser depuis l'espace tailleur de l'application.

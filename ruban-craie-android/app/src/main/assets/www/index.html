@@ -166,8 +166,7 @@ a{color:inherit}
 .g3d{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}.g3d:active{cursor:grabbing}
 .g3c{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);white-space:nowrap}
 .rb{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
-.zb{height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer}.zb[aria-pressed=true]{background:var(--ox);color:var(--oxi);border-color:var(--ox)}
-.stagec:has(.on3d){background:light-dark(#f3eee8,#2a262b)}.on3d .g3d{-webkit-mask-image:radial-gradient(120% 100% at 50% 50%,#000 72%,transparent 100%);mask-image:radial-gradient(120% 100% at 50% 50%,#000 72%,transparent 100%)}
+.stagec:has(.on3d){background:light-dark(#efefed,#2a292c)}.g3s{display:none}.on3d .g3s{display:flex;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:2;padding:3px;gap:2px;border-radius:22px;background:color-mix(in srgb,var(--card) 78%,transparent);border:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}.g3s button{height:34px;padding:0 14px;border:0;border-radius:18px;background:none;color:var(--mute);font:inherit;font-size:12.5px;font-weight:500;letter-spacing:.02em;cursor:pointer;transition:background .25s,color .25s}.g3s button[aria-pressed=true]{background:var(--ox);color:var(--oxi)}.on3d .g3d{-webkit-mask-image:radial-gradient(120% 100% at 50% 50%,#000 72%,transparent 100%);mask-image:radial-gradient(120% 100% at 50% 50%,#000 72%,transparent 100%)}
 .g3c{z-index:2}.g3c span{background:color-mix(in srgb,var(--card) 70%,transparent);padding:4px 10px;border-radius:12px}
 @media(max-width:860px){.g3w{width:100%;height:min(64vh,520px);flex:none}.g3c{bottom:0}}
 /* panier */
@@ -454,21 +453,21 @@ function modalHtml(){if(!modal)return'';const f=fab(modal),m=mod(st.mod);
  <p class="mod-p"><b class="price">${euro(Math.round(f.p*m.k))}</b> pour : ${m.n.toLowerCase()}</p><button class="btn p" data-pick="${f.id}">Choisir ce tissu</button></div></div></div>`}
 
 // ---- Aperçu 3D (moteur Atelier3D, three.js) : buste de tailleur, vêtements à l'échelle, tissus réels, éclairage studio ----
-const G3={rot:.5,key:''};
+const G3={rot:.5,key:'',shot:'silhouette'};
 const dark3=()=>matchMedia('(prefers-color-scheme: dark)').matches;
 function load3(){return G3.p||(G3.p=new Promise((res,rej)=>{if(window.Atelier3D)return res();const s=document.createElement('script');s.src='vendor/atelier3d.js';s.onload=()=>res();s.onerror=rej;document.head.appendChild(s)}))}
 function init3(){if(!window.Atelier3D||!Atelier3D.supported())return false;const c=document.createElement('canvas');c.className='g3d';c.setAttribute('role','img');c.setAttribute('aria-label','Aperçu 3D du vêtement, faites glisser pour tourner, touchez deux fois pour voir les détails');
  try{G3.v=Atelier3D.create(c,{texUrl:id=>pic('fab-'+id)||('fab/'+id+'.jpg'),dark:dark3(),rot:G3.rot})}catch(e){return false}
- G3.c=c;G3.r=true;matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>G3.v.setDark(dark3()));return true}
+ G3.c=c;G3.r=true;c.addEventListener('shot',e=>{G3.shot=e.detail;sync3()});matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>G3.v.setDark(dark3()));return true}
 function draw3(){if(G3.v)G3.v.render()}
 function size3(){if(G3.v)G3.v.resize()}
 function build3(s){const spec={mod:s.mod,fab:s.fab,o:{...defO(),...(s.o||{})}},k=JSON.stringify(spec)+'|'+(pic('fab-'+s.fab)||'');if(k===G3.key)return;G3.key=k;G3.v.set(spec)}
-function zoom3(b){if(!G3.v)return;const on=G3.v.detail(!G3.v.view);b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?'Vue entière':'Détails'}
+function shot3(n){if(!G3.v)return;G3.shot=n;G3.v.shot(n)}function sync3(){document.querySelectorAll('[data-shot]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.shot===G3.shot?'true':'false'))}
 function mount3(s){const w=$('g3w');if(!w)return;
  if(G3.fail)return;
  if(!G3.r){load3().then(()=>{if(!G3.r&&!init3()){G3.fail=true;return}mount3(st)}).catch(()=>{G3.fail=true});return}
  const fb=w.querySelector('.fallback');if(fb)fb.remove();w.classList.add('on3d');if(G3.c.parentNode!==w)w.prepend(G3.c);build3(s);size3();
- const z=w.querySelector('[data-zoom]');if(z){z.setAttribute('aria-pressed',G3.v.view?'true':'false');z.textContent=G3.v.view?'Vue entière':'Détails'}}
+ if(G3.v.shotName!==G3.shot)G3.v.shot(G3.shot);sync3()}
 
 function renderCmd(){const v=$('vCmd'),m=mod(st.mod),f=fab(st.fab),y=scrollY;
  const pool=FAB.filter(x=>x.t===m.t),fl=pool.filter(x=>(!ff.col||x.col===ff.col)&&(!ff.mot||x.mot===ff.mot)&&(!ff.sai||x.sai===ff.sai));
@@ -491,12 +490,12 @@ function renderCmd(){const v=$('vCmd'),m=mod(st.mod),f=fab(st.fab),y=scrollY;
   ${ms.map(x=>`<g class="mk ${active===x.k?'on':''}" data-mk="${x.k}">${x.sh}</g>`).join('')}</svg></div>
   <div class="mlist">${ms.map(x=>{const val=prof.m[x.k],bad=val&&(val<x.min||val>x.max);return `<div class="mfield ${active===x.k?'on':''}" data-f="${x.k}"><label for="m-${x.k}">${x.n}</label><div class="u"><input id="m-${x.k}" data-m="${x.k}" inputmode="decimal" value="${esc(val||'')}" placeholder="${x.min}–${x.max}"><span>cm</span></div><p class="tip">${x.tip}</p>${bad?`<p class="warn">Valeur inhabituelle (attendu entre ${x.min} et ${x.max} cm).</p>`:''}</div>`}).join('')}</div></div>`}
  v.innerHTML=`<div class="cfgw"><div class="stagec"><div class="cats" role="group" aria-label="Familles">${CAT.map(c=>`<button data-cat="${c.id}" aria-pressed="${m.cat===c.id}">${c.n}</button>`).join('')}</div>
- <div class="g3w" id="g3w"><div class="jk big fallback">${preview(st)}</div><div class="g3c"><button class="rb" data-rot="-1" aria-label="Tourner à gauche">↺</button><span>Glissez pour tourner</span><button class="rb" data-rot="1" aria-label="Tourner à droite">↻</button><button class="zb" data-zoom aria-pressed="false">Détails</button></div></div><div class="chip"><span class="dot" style="background:${f.c}"></span><span><b>${f.n}</b>${f.comp} · ${f.d}</span></div></div>
+ <div class="g3w" id="g3w"><div class="jk big fallback">${preview(st)}</div><div class="g3c"><button class="rb" data-rot="-1" aria-label="Tourner à gauche">↺</button><span>Glissez pour tourner</span><button class="rb" data-rot="1" aria-label="Tourner à droite">↻</button></div><div class="g3s" role="group" aria-label="Plans de vue"><button data-shot="silhouette">Silhouette</button><button data-shot="buste">Buste</button><button data-shot="detail">Détail</button><button data-shot="dos">Dos</button></div></div><div class="chip"><span class="dot" style="background:${f.c}"></span><span><b>${f.n}</b>${f.comp} · ${f.d}</span></div></div>
  <div class="panel"><div class="ptabs" role="tablist">${[['tissu','Tissu'],['style','Style'],['mesures','Mesures']].map(([k,n],i)=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}"><i>${i+1}</i>${n}${k==='mesures'&&!prof.rdv&&miss?`<em>${miss}</em>`:''}</button>`).join('')}</div>
  <div class="pbody">${b}${err?`<p class="warn">${esc(err)}</p>`:''}</div>
  <div class="pbar"><div class="pt"><small>${m.n}</small><b>${euro(price(st))}</b></div><div class="pba">${tab!=='mesures'?`<button class="btn" id="nextTab">${tab==='tissu'?'Style':'Mesures'} →</button>`:''}<button class="btn p" id="add">Ajouter au panier</button></div></div></div></div>
  ${modalHtml()}${toast?`<div class="toast" role="status">${esc(toast)} · <a href="#panier">Voir le panier (${cart.length})</a></div>`:''}`;
- scrollTo(0,y);bindCmd();mount3(st);v.querySelectorAll('[data-rot]').forEach(x=>x.onclick=()=>{if(G3.v)G3.v.turn(+x.dataset.rot*Math.PI/4)});const zb=v.querySelector('[data-zoom]');if(zb)zb.onclick=()=>zoom3(zb)}
+ scrollTo(0,y);bindCmd();mount3(st);v.querySelectorAll('[data-rot]').forEach(x=>x.onclick=()=>{if(G3.v)G3.v.turn(+x.dataset.rot*Math.PI/4)});v.querySelectorAll('[data-shot]').forEach(b=>b.onclick=()=>shot3(b.dataset.shot))}
 
 function pickMod(id){const m=mod(id);st.mod=m.id;if(fab(st.fab).t!==m.t)st.fab=FAB.find(f=>f.t===m.t).id;ff={col:'',mot:'',sai:''};err='';save();renderCmd()}
 function bindCmd(){const v=$('vCmd'),q=s=>v.querySelectorAll(s);

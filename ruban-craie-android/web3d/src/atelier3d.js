@@ -235,7 +235,7 @@ class Viewer {
       return [x, y, z, 0, 0];
     });
     const sw = new THREE.Mesh(sweep, this.paper); this.paper.side = THREE.DoubleSide; sw.receiveShadow = true; sc.add(sw);
-    const key = new THREE.DirectionalLight(0xfff0e2, 3.3); key.position.set(-2.4, 4.2, 3.2); key.target.position.set(0, .8, 0);
+    const key = new THREE.DirectionalLight(0xfffaf4, 3.3); key.position.set(-2.4, 4.2, 3.2); key.target.position.set(0, .8, 0);
     key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, {left: -1.2, right: 1.2, top: 1.4, bottom: -1.2, near: 1, far: 12});
     key.shadow.bias = -.0003; key.shadow.normalBias = .012; key.shadow.radius = 5;
     sc.add(key, key.target);
@@ -246,7 +246,7 @@ class Viewer {
     this.useAO = opts.ao !== false;
     this._bind();
   }
-  setDark(d) { this.dark = d; this.paper.color.set(d ? 0x29262c : 0xeceeef); this.sc.background = new THREE.Color(d ? 0x2a262b : 0xf3eee8); this.render(); }
+  setDark(d) { this.dark = d; this.paper.color.set(d ? 0x29282b : 0xe6e6e4); this.sc.background = new THREE.Color(d ? 0x2a292c : 0xefefed); this.render(); }
   _bind() {
     const c = this.c; let x0 = null;
     c.style.touchAction = 'pan-y';
@@ -262,14 +262,43 @@ class Viewer {
     if (this.comp) { this.comp.setSize(w, h); }
     this._frame(); this.render(true);
   }
-  // cadrage : 0 = silhouette entière, 1 = buste (détails)
+  // cadrage : 0 = silhouette entière, 1 = buste (détails) ; ou un plan nommé (shot)
+  _cam() {
+    const v = this.viewT, fr = this.framing || [[.8, 1.86], [1.3, .62]];
+    return {cy: lerp(fr[0][0], fr[1][0], v), hh: lerp(fr[0][1], fr[1][1], v), w: this.wNeed ?? lerp(.95, .5, v), dy: this.camDy ?? lerp(.22, .06, v), cx: this.camX || 0};
+  }
   _frame() {
-    const v = this.viewT, cam = this.cam, fr = this.framing || [[.8, 1.86], [1.3, .62]];
-    const cy = lerp(fr[0][0], fr[1][0], v), hh = lerp(fr[0][1], fr[1][1], v), t = Math.tan(cam.fov * PI / 360);
-    const wNeed = this.wNeed ?? lerp(.95, .5, v), d = Math.max(hh / 2 / t, wNeed / 2 / (t * cam.aspect)) + .4;
-    const cx = this.camX || 0; cam.position.set(cx, cy + (this.camDy ?? lerp(.22, .06, v)), d); cam.lookAt(cx, cy, 0); cam.updateProjectionMatrix();
+    const cam = this.cam, k = this.cur || this._cam(), t = Math.tan(cam.fov * PI / 360);
+    const d = Math.max(k.hh / 2 / t, k.w / 2 / (t * cam.aspect)) + .4;
+    cam.position.set(k.cx, k.cy + k.dy, d); cam.lookAt(k.cx, k.cy, 0); cam.updateProjectionMatrix();
+  }
+  // plans prédéfinis, adaptés à la pièce
+  shots() {
+    const cat = CAT_OF[this.spec?.mod] || 'costumes', low = cat === 'pantalons', top = cat === 'chemises' || cat === 'gilets';
+    const full = low ? {cy: .62, hh: 1.3, w: .6} : top ? {cy: 1.12, hh: .95, w: .6} : cat === 'manteaux' ? {cy: .9, hh: 1.8, w: .8} : {cy: .86, hh: 1.82, w: .8};
+    return {
+      silhouette: {rot: .42, ...full, cy: full.cy + .03, w: full.w * .8, hh: full.hh * 1.04, dy: .16, cx: 0},
+      buste: low ? {rot: .5, cy: .9, hh: .5, w: .42, dy: .05, cx: 0} : {rot: .3, cy: 1.28, hh: .58, w: .48, dy: .06, cx: 0},
+      detail: low ? {rot: .75, cy: .12, hh: .28, w: .3, dy: .1, cx: .02} : {rot: .55, cy: 1.43, hh: .24, w: .22, dy: .02, cx: .04},
+      dos: {rot: PI - .25, ...full, w: full.w * .8, hh: full.hh * .94, dy: .16, cx: 0},
+    };
+  }
+  shot(name) {
+    const P = this.shots()[name]; if (!P) return;
+    this.shotName = name; this.view = name === 'silhouette' ? 0 : 1;
+    this.c.dispatchEvent(new CustomEvent('shot', {detail: name}));
+    const a = {...(this.cur || this._cam()), rot: this.rot}, t0 = performance.now();
+    let dr = P.rot - a.rot; dr = ((dr + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI; const r1 = a.rot + dr;
+    cancelAnimationFrame(this._raf);
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / 750), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      this.cur = {}; for (const q of ['cy', 'hh', 'w', 'dy', 'cx']) this.cur[q] = lerp(a[q], P[q], e);
+      this.rot = lerp(a.rot, r1, e); this._frame(); this.render(k >= 1); if (k < 1) this._raf = requestAnimationFrame(step);
+    };
+    step(); return name;
   }
   detail(on) {
+    if (this.cur) return this.shot(on ? 'buste' : 'silhouette') === 'buste' ? 1 : 0;
     this.view = on ? 1 : 0; const t0 = performance.now(), a = this.viewT, b = this.view;
     const step = () => { const k = Math.min(1, (performance.now() - t0) / 450); this.viewT = lerp(a, b, k * k * (3 - 2 * k)); this._frame(); this.render(k >= 1); if (k < 1) requestAnimationFrame(step); };
     step(); return this.view;
@@ -338,6 +367,7 @@ class Viewer {
   set(spec) {
     this.spec = spec; this.clear();
     try { buildOutfit(this, spec); } catch (e) { console.error(e); }
+    if (this.cur && this.shotName) { const P = this.shots()[this.shotName]; if (P) { const {rot, ...c} = P; this.cur = c; } }
     this._frame(); this.render(true);
   }
   dispose() { this.ro && this.ro.disconnect(); this.clear(); this.r.dispose(); this.comp && this.comp.dispose(); }
@@ -632,7 +662,8 @@ function shirt(V, id, o, cfg = {}) {
   const open = cfg.open ? (y => y > 1.42 ? .006 + .03 * sst(1.42, 1.54, y) : 0) : null;
   const yw = cfg.yw || 1.025, tuck = (u, y) => cfg.out ? .024 * sst(1.1, .92, y) : -(yw > 1.05 ? .02 : .007) * sst(yw + .075, yw - .025, y);
   const fold = (u, y) => tuck(u, y) + (cfg.sleeves ? (.0028 * Math.sin(u * 70 + 1.3) + .0018 * Math.sin(u * 131 + y * 9)) * (cfg.out ? sst(1.25, .85, y) : sst(yw + .175, yw - .005, y) * (1 - sst(yw - .005, yw - .035, y))) + .0012 * Math.sin(u * 90 + y * 40) * sst(1.3, 1.45, y) * (Math.abs(u) > .2 ? 1 : 0) : 0);
-  V.add(shellGeo(S, {rows: cfg.sleeves ? 110 : 60, cols: cfg.sleeves ? 180 : 140, y0: cfg.sleeves ? y0 : Math.max(y0, 1.12), y1: top, yb, e: open || (() => 0), off: (u, y) => fold(u, y), ts}), m, cfg.sleeves ? {lining: lin} : {});
+  V.add(shellGeo(S, {rows: cfg.sleeves ? 110 : 60, cols: cfg.sleeves ? 180 : 140, y0: cfg.sleeves ? y0 : Math.max(y0, 1.12), y1: top, yb, e: open || (() => 0), off: (u, y) => fold(u, y), ts}), m, {lining: lin});
+  label(V, S);
   // patte de boutonnage
   const pk = patchGeo(S, 4, 60, (s, t) => { const y = lerp(cfg.out ? .8 : yw - .03, 1.505, t); return [lerp(-.017, .017, s) + (open ? Math.max(0, open(y) - .006) : 0), y, .0016 + Math.min(0, tuck(0, y))]; }, ts);
   if (!cfg.open) V.add(pk, m);
@@ -669,7 +700,7 @@ function shirtCollar(V, S, id, col, ts, open) {
   const tips = {'Italien': [.08, 1.47, .012], 'Français': [.066, 1.455, .016], 'Boutonné': [.056, 1.445, .019]}[col] || [.075, 1.46, .015];
   const tipP = sg => { const u = S.uAt(sg * tips[0], tips[1], .1), p = S.P(u, tips[1], .0035); return p; };
   const Np = [ring(1.538, .071, .002, a0 + .02), ring(1.552, .072, 0, PI / 2), ring(1.556, .072, 0, PI), ring(1.552, .072, 0, 1.5 * PI), ring(1.538, .071, .002, 2 * PI - a0 - .02)];
-  const pr = (x, y, z) => S.P(S.uAt(x, y, z), y, .004), Ep = [tipP(1), pr(.1, 1.505, -.01), pr(0, 1.513, -.1), pr(-.1, 1.505, -.01), tipP(-1)];
+  const pr = (x, y, z) => S.P(S.uAt(x, y, z), y, .004), uj = V._uj, cx = uj ? .08 : .1, cyy = uj ? 1.534 : 1.505, Ep = [tipP(1), pr(cx, cyy, -.01), pr(0, 1.513, -.1), pr(-cx, cyy, -.01), tipP(-1)];
   if (open) { Ep[0] = [.095, 1.47, .06]; Ep[4] = [-.095, 1.47, .06]; }
   const cN = new THREE.CatmullRomCurve3(Np.map(p => new V3(...p)), false, 'centripetal'), cE = new THREE.CatmullRomCurve3(Ep.map(p => new V3(...p)), false, 'centripetal');
   const g = gridGeo(80, 8, (s, t) => { const a = cN.getPointAt(s), b = cE.getPointAt(s), p = a.clone().lerp(b, t), out = new V3(p.x, 0, p.z + .008).normalize(); p.addScaledVector(out, .003 * Math.sin(PI * Math.pow(t, .6)) * (1 - .6 * Math.exp(-gs((s - .5) / .3)) * 0) + .0015); return [p.x, p.y, p.z, s * .45 / ts, t * .05 / ts]; });
@@ -684,10 +715,10 @@ function shirtCollar(V, S, id, col, ts, open) {
 function tie(V, S, hex) {
   const tex = silkTexture(hex), m = new THREE.MeshPhysicalMaterial({map: tex, roughness: .38, sheen: .9, sheenRoughness: .3, sheenColor: new THREE.Color(hex).lerp(new THREE.Color(1, 1, 1), .5), side: THREE.DoubleSide});
   const fn = (s, t) => { const y = lerp(1.0, 1.49, t), w = y > 1.06 ? lerp(.084, .04, (y - 1.06) / .43) : .084; let hw = w / 2;
-    if (y < 1.06) hw = .042 * (y - 1.0) / .06; return [lerp(-hw, hw, s), y, .006 + .004 * (1 - t)]; };
+    if (y < 1.06) hw = .042 * (y - 1.0) / .06; return [lerp(-hw, hw, s), y, .006 + .004 * (1 - t) - .0025 * Math.exp(-gs((s - .5) / .12)) * sst(1.38, 1.46, y) * (1 - sst(1.47, 1.485, y))]; };
   V.add(patchGeo(S, 8, 40, fn, .05), m);
   const zf = S.P(0, 1.51, 0)[2];
-  const k = loft(12, t => { const y = lerp(1.482, 1.537, t), w = lerp(.016, .025, Math.pow(t, .7)) * (1 - .25 * Math.pow(t, 6)), d = lerp(.011, .016, Math.sin(PI * t * .8)); return [new V3(0, y, zf + .006 + d - .006 * t), w, d, 2.6, new V3(1, 0, 0), new V3(0, 0, 1)]; }, {cols: 36, ts: .05});
+  const k = loft(12, t => { const y = lerp(1.478, 1.53, t), w = lerp(.008, .021, Math.pow(t, .8)) * (1 - .12 * Math.pow(t, 8)), d = lerp(.0055, .0085, Math.sin(PI * t * .7)); return [new V3(0, y, zf + .007 + d - .004 * t), w, d, 3.4, new V3(1, 0, 0), new V3(0, 0, 1)]; }, {cols: 36, ts: .05});
   orient(k, (x, y, z) => [x, 0, z - zf]); V.add(k, m);
 }
 function bowtie(V, S) {
@@ -715,6 +746,24 @@ function shoes(V, black) {
     V.add(g, [m, so]);
   }
 }
+// étiquette tissée cousue au dos de l'encolure
+function label(V, S) {
+  if (!V._lab) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d');
+    g.fillStyle = '#1d1a22'; g.fillRect(0, 0, 256, 96); g.strokeStyle = '#b89a5e'; g.lineWidth = 3; g.strokeRect(8, 8, 240, 80);
+    g.fillStyle = '#d9c08a'; g.textAlign = 'center'; g.font = '600 34px Georgia, serif'; g.fillText('RUBAN CRAIE', 128, 50);
+    g.font = '15px Georgia, serif'; g.fillText('SUR MESURE  ·  PARIS', 128, 74);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    V._lab = new THREE.MeshPhysicalMaterial({map: t, roughness: .6, sheen: .6, sheenRoughness: .4, sheenColor: new THREE.Color(.6, .5, .3), side: THREE.DoubleSide});
+  }
+  const pos = [], uv = [], ix = [], NU = 8, NV = 2, y0 = 1.466, y1 = 1.49;
+  for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+    const y = lerp(y0, y1, j / NV), H = S.H(y), w = .03 / H, u = H * (1 - w * (i / NU * 2 - 1) * 1) , p = S.P(u > H ? u - 2 * H : u, y, -.0022);
+    pos.push(...p); uv.push(1 - i / NU, j / NV);
+  }
+  for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i; ix.push(a, a + 1, a + NU + 1, a + 1, a + NU + 2, a + NU + 1); }
+  const g = geoFrom(pos, uv, [ix]); V.add(g, V._lab, {shadow: false});
+}
 function neckForm(V) {
   const linen = V.plain(0xe6dccb, {roughness: .95, sheen: .4, sheenRoughness: .8, sheenColor: new THREE.Color(.9, .88, .8)});
   const n = new THREE.Mesh(new THREE.CylinderGeometry(.052, .057, .14, 40, 1, true), linen); n.position.set(0, 1.545, -.01); n.castShadow = n.receiveShadow = true; V.grp.add(n);
@@ -733,7 +782,8 @@ function buildOutfit(V, spec) {
   const neutralP = greyish ? 'marine' : 'anthra';
   const D = {pinces: 'Sans pince', bas: 'Sans revers', ceint: 'Passants'};
   const black = ['noir', 'marine', 'velours', 'drap', 'anthra'].includes(id) || mod === 'smok';
-  neckForm(V); shoes(V, black || cat === 'chemises' || cat === 'gilets');
+  V._uj = ['costumes', 'vestes', 'manteaux'].includes(cat);
+  if (V.opts.form) { neckForm(V); shoes(V, black || cat === 'chemises' || cat === 'gilets'); }
   if (cat === 'costumes') {
     trousers(V, id, o, {galon: mod === 'smok', noLoops: mod === 'smok'});
     const S = new Shell(SH); shirt(V, 'popeline', {col: mod === 'smok' ? 'Italien' : 'Italien'}, {});
