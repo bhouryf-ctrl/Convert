@@ -1,10 +1,10 @@
 # Faty Habilleur — application Android
 
 Le site « Faty Habilleur » empaqueté en application Android (WebView).
-Tout est embarqué dans l'APK : pages, étoffes, polices (Bodoni Moda, Jost) et three.js pour l'aperçu 3D.
+Tout est embarqué dans l'APK : pages, étoffes, polices (Bodoni Moda, Jost, Great Vibes) et les photos de l'aperçu.
 L'application fonctionne donc sans connexion.
 
-- APK prêt à installer : `dist/FatyHabilleur-1.4.apk` (Android 7.0 et plus)
+- APK prêt à installer : `dist/FatyHabilleur-1.5.apk` (Android 7.0 et plus)
 - Le site lui-même : `app/src/main/assets/www/index.html`
 
 ## Installer sur un téléphone
@@ -29,17 +29,29 @@ keyPassword=...
 
 Garder ce fichier de clé : il faut la même clé pour publier des mises à jour de l'application.
 
-## Configurateur 3D
+## Aperçu photo du configurateur
 
-Le moteur 3D (`web3d/src/atelier3d.js`, basé sur three.js) est compilé dans
-`app/src/main/assets/www/vendor/atelier3d.js` :
+Le configurateur montre une vraie photo du vêtement ; l'étoffe choisie est posée
+sur le vêtement photographié, à son échelle réelle, en gardant les plis et la lumière
+de la photo (`app/src/main/assets/www/vendor/atelierphoto.js`).
+
+Chaque scène de `app/src/main/assets/www/scenes/` est faite de :
+- `<scène>.jpg` : la photo (720×900) ;
+- `<scène>.png` : la carte du vêtement (canal R = ombrage, canal A = masque) ;
+- `scenes.json` : l'échelle du tissu (pixels par mètre) de chaque scène.
+
+Elles sont fabriquées à partir des photos de `photostudio/src/` :
 
 ```
-cd web3d && npm install && npm run build
+pip install numpy scipy pillow
+python3 photostudio/build.py --preview /tmp/masques   # --preview : contrôle visuel des masques
 ```
 
-Style « mannequin invisible » (vêtement seul), plans Silhouette / Buste / Détail / Dos.
-`web3d/harness.html` sert à produire des rendus de test.
+Pour changer une photo : remplacer `photostudio/src/<scène>.jpg`, régler sa règle de
+sélection dans `photostudio/build.py` (teinte, saturation, valeur du vêtement), relancer.
+Vues : « Porté » (photo de la famille choisie) et « Étoffe » (gros plan du tissu).
+Les finitions (revers, boutons, poches) ne changent pas la photo : elles sont décrites
+dans le récapitulatif.
 
 ## Photos des collections
 

@@ -1,0 +1,26 @@
+{
+ "costumes": {
+  "ppm": 1250,
+  "cover": 0.628
+ },
+ "vestes": {
+  "ppm": 1150,
+  "cover": 0.349
+ },
+ "pantalons": {
+  "ppm": 1500,
+  "cover": 0.346
+ },
+ "gilets": {
+  "ppm": 1600,
+  "cover": 0.439
+ },
+ "chemises": {
+  "ppm": 2600,
+  "cover": 0.55
+ },
+ "etoffe": {
+  "ppm": 3200,
+  "cover": 0.984
+ }
+}
