@@ -9,6 +9,15 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
+import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
+import android.print.PageRange;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintDocumentInfo;
+import android.print.PrintManager;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -16,6 +25,12 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import androidx.webkit.WebViewAssetLoader;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 
 /** Affiche le site Faty Habilleur, embarqué dans les assets, dans une WebView plein écran. */
 public class MainActivity extends Activity {
@@ -80,8 +95,70 @@ public class MainActivity extends Activity {
             }
         });
 
+        web.addJavascriptInterface(new Bridge(), "FatyApp");
+
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START_URL);
+    }
+
+    /** Pont appelé depuis la page : impression des patrons (PDF à l'échelle 1:1). */
+    private class Bridge {
+        @JavascriptInterface
+        public boolean printPdf(String base64, String name, String page) {
+            try {
+                byte[] data = Base64.decode(base64, Base64.DEFAULT);
+                File f = new File(getCacheDir(), "patron.pdf");
+                try (OutputStream o = new FileOutputStream(f)) { o.write(data); }
+                final String job = name == null || name.isEmpty() ? "Patron" : name;
+                final PrintAttributes.MediaSize size = "A3".equals(page)
+                        ? PrintAttributes.MediaSize.ISO_A3 : PrintAttributes.MediaSize.ISO_A4;
+                runOnUiThread(() -> {
+                    PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
+                    PrintAttributes attrs = new PrintAttributes.Builder()
+                            .setMediaSize(size)
+                            .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                            .setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME)
+                            .build();
+                    pm.print(job, new PdfAdapter(f, job), attrs);
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+    }
+
+    /** Envoie le fichier PDF tel quel au service d'impression (pas de mise à l'échelle). */
+    private static class PdfAdapter extends PrintDocumentAdapter {
+        private final File file;
+        private final String name;
+
+        PdfAdapter(File file, String name) { this.file = file; this.name = name; }
+
+        @Override
+        public void onLayout(PrintAttributes oldA, PrintAttributes newA, CancellationSignal cancel,
+                             LayoutResultCallback cb, Bundle extras) {
+            if (cancel.isCanceled()) { cb.onLayoutCancelled(); return; }
+            cb.onLayoutFinished(new PrintDocumentInfo.Builder(name.replaceAll("[^\\p{L}\\p{N} _-]", "") + ".pdf")
+                    .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build(), true);
+        }
+
+        @Override
+        public void onWrite(PageRange[] pages, ParcelFileDescriptor dest, CancellationSignal cancel,
+                            WriteResultCallback cb) {
+            try (InputStream in = new FileInputStream(file);
+                 OutputStream out = new FileOutputStream(dest.getFileDescriptor())) {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    if (cancel.isCanceled()) { cb.onWriteCancelled(); return; }
+                    out.write(buf, 0, n);
+                }
+                cb.onWriteFinished(new PageRange[]{PageRange.ALL_PAGES});
+            } catch (Exception e) {
+                cb.onWriteFailed(e.getMessage());
+            }
+        }
     }
 
     @Override

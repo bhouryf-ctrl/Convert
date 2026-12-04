@@ -4,7 +4,7 @@ Le site « Faty Habilleur » empaqueté en application Android (WebView).
 Tout est embarqué dans l'APK : pages, étoffes, polices (Bodoni Moda, Jost, Great Vibes) et les photos de l'aperçu.
 L'application fonctionne donc sans connexion.
 
-- APK prêt à installer : `dist/FatyHabilleur-1.5.apk` (Android 7.0 et plus)
+- APK prêt à installer : `dist/FatyHabilleur-1.6.apk` (Android 7.0 et plus)
 - Le site lui-même : `app/src/main/assets/www/index.html`
 
 ## Installer sur un téléphone
@@ -52,6 +52,22 @@ sélection dans `photostudio/build.py` (teinte, saturation, valeur du vêtement)
 Vues : « Porté » (photo de la famille choisie) et « Étoffe » (gros plan du tissu).
 Les finitions (revers, boutons, poches) ne changent pas la photo : elles sont décrites
 dans le récapitulatif.
+
+## Patrons de pantalon (espace tailleur)
+
+Dans l'espace tailleur, le bouton « Patron du pantalon » d'une commande (ou « Nouveau patron
+de pantalon ») trace un patron sur mesure : devant, dos et ceinture, valeurs de couture comprises.
+
+- Mesures : tour de taille, tour de bassin, longueur de pantalon, entrejambe ; le tour de cuisse
+  sert de contrôle (la fourche est élargie si l'aisance de cuisse est trop faible).
+- Options : pinces (0, 1, 2), revers, tour du bas, hauteur de ceinture, valeurs de couture.
+- Contrôles affichés : aisances au bassin et à la cuisse, longueurs des coutures de côté et d'entrejambe.
+- Impression : PDF vectoriel à l'échelle 1:1, en pages A4 ou A3 à assembler (page de garde avec
+  carré de contrôle de 10 cm et plan d'assemblage). Dans l'application, le PDF part directement dans
+  la fenêtre d'impression Android (choisir l'imprimante ou « Enregistrer au format PDF »).
+
+Code : `app/src/main/assets/www/vendor/patron.js`. Construction classique de tailleur, à valider
+par une toile avant la coupe.
 
 ## Photos des collections
 
