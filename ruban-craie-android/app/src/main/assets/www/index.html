@@ -176,6 +176,15 @@ a{color:inherit}
 .patv{min-width:0}.patsvg{background:#fffdf8;border:1px solid var(--line);border-radius:4px;padding:10px;--pk:#1d1b1e;--pg:#9a8f80;--pf:#fffdf8;--pl:#efe8dc;--pr:#b0233b}.patsvg svg{display:block;width:100%;height:auto;max-height:78vh}
 .patc{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:16px 0 8px;font-size:15px}.patc dt{color:var(--mute)}.patc dd{margin:0;font-weight:600}.patc small{font-weight:400;color:var(--mute);margin-left:6px}
 .patb{margin-top:12px;font-size:14px;min-height:40px;padding:8px 16px}
+.pmode,.ppcs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.pmode button,.ppcs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+.pmode button[aria-selected=true],.ppcs button[aria-pressed=true]{background:var(--ox);color:var(--oxi);border-color:var(--ox)}.pmode button{font-weight:600}
+.pstep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.psch{background:#fffdf8;border:1px solid var(--line);border-radius:4px;padding:8px;--sk:#2a272b;--sg:#a59c8f;--sa:#c0283f;--sb:#fffdf8}.psch svg{display:block;width:100%;height:auto;max-height:74vh}
+.ptxt h3{margin:0 0 10px}.ptxt p{line-height:1.55}.lt{font-family:Georgia,serif;font-style:italic;color:#c0283f;font-size:1.1em}
+.pcot{border-collapse:collapse;width:100%;font-size:14px}.pcot td{border-top:1px solid var(--line);padding:6px 6px;vertical-align:top}.pcot .n{white-space:nowrap;font-weight:700}
+.pdots{display:flex;gap:5px;margin:14px 0}.pdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.pdots i.ok{background:var(--mute)}.pdots i.on{background:#c0283f}
+.pnav{display:flex;gap:8px;flex-wrap:wrap}.pnav .btn:disabled{opacity:.4}
+@media(max-width:1100px){.pstep{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:860px){.patw{grid-template-columns:minmax(0,1fr)}}
 /* panier */
 .cartg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:32px;align-items:start}
@@ -610,16 +619,19 @@ const PF=[['taille','Tour de taille'],['bassin','Tour de bassin'],['pantalon','L
 function loadPat(){return window.Patron?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/patron.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 function openPat(o,it){const op=it?.o||{};
  pat={client:o?o.nom:'',ref:o?o.id:'',m:Object.fromEntries(PF.map(([k])=>[k,o?.m?.[k]??''])),
-  pinces:{'Une pince':1,'Deux pinces':2}[op.pinces]||0,revers:op.bas==='Revers 4 cm'?4:0,bas:it&&it.mod==='pantH'?46:42,ceinture:4,couture:1,page:'A4'};
+  pinces:{'Une pince':1,'Deux pinces':2}[op.pinces]||0,revers:op.bas==='Revers 4 cm'?4:0,bas:it&&it.mod==='pantH'?46:42,ceinture:4,couture:1,page:'A4',mode:'pas',piece:0,step:0};
  loadPat().then(()=>{renderAt();scrollTo(0,0)}).catch(()=>{pat=null;alert("Le module de patron n'a pas pu être chargé.")})}
 function patErr(){const bad=PF.slice(0,4).filter(([k])=>{const x=MES.find(z=>z.k===k),v=+String(pat.m[k]).replace(',','.');return !v||v<x.min||v>x.max});
  if(bad.length)return 'À compléter : '+bad.map(x=>x[1].toLowerCase()).join(', ')+'.';
  const n=k=>+String(pat.m[k]).replace(',','.');if(n('pantalon')-n('entrejambe')<18||n('pantalon')-n('entrejambe')>40)return "Longueur et entrejambe incohérentes : l'écart (le montant) doit être entre 18 et 40 cm.";return ''}
 function patCalc(){const n=k=>+String(pat.m[k]).replace(',','.')||0;return Patron.pantalon({taille:n('taille'),bassin:n('bassin'),pantalon:n('pantalon'),entrejambe:n('entrejambe'),cuisse:n('cuisse')},{pinces:+pat.pinces,revers:+pat.revers,bas:+pat.bas,ceinture:+pat.ceinture,couture:+pat.couture})}
 const c1=v=>(Math.round(v*10)/10).toLocaleString('fr-FR');
+function patModes(){return `<div class="pmode" role="tablist">${[['pas','Tracé pas à pas'],['imp','Patron à imprimer']].map(([k,n])=>`<button role="tab" data-pmode="${k}" aria-selected="${pat.mode===k}">${n}</button>`).join('')}</div>`}
 function drawPat(){const e=patErr(),box=$('patv'),msg=$('patmsg');if(!box)return;
- if(e){box.innerHTML=`<div class="empty">${esc(e)}</div>`;msg.textContent='';return}
+ $('patgo').textContent=pat.mode==='pas'?'Imprimer la fiche de cotes':'Imprimer le patron';$('ppagl').hidden=pat.mode==='pas';
+ if(e){box.innerHTML=patModes()+`<div class="empty">${esc(e)}</div>`;msg.textContent='';bindModes();return}
  const P=patCalc(),c=P.checks;
+ if(pat.mode==='pas'){drawSteps(P);bindModes();return}
  box.innerHTML=`<div class="patsvg">${Patron.svg(P,{grid:true})}</div>
  <dl class="patc"><dt>Bassin du patron</dt><dd>${c1(c.bassin)} cm <small>aisance ${c1(c.aisanceBassin)} cm</small></dd>
  <dt>Cuisse du patron</dt><dd>${c1(c.cuisse)} cm ${c.cuisseMesure?`<small>aisance ${c1(c.aisanceCuisse)} cm</small>`:'<small>mesure non saisie</small>'}</dd>
@@ -627,7 +639,19 @@ function drawPat(){const e=patErr(),box=$('patv'),msg=$('patmsg');if(!box)return
  <dt>Couture de côté</dt><dd>devant ${c1(c.cote[0])} · dos ${c1(c.cote[1])} cm</dd>
  <dt>Entrejambe</dt><dd>devant ${c1(c.entrejambe[0])} · dos ${c1(c.entrejambe[1])} cm</dd></dl>
  ${c.elargi?`<p class="small">La fourche a été élargie de ${c1(c.elargi)} cm pour respecter le tour de cuisse.</p>`:''}
- <p class="small">Format ${pat.page} : environ ${Math.ceil(P.size.w/(pat.page==='A3'?27.3:18.6))*Math.ceil(P.size.h/(pat.page==='A3'?38.4:26.1))} cases avant retrait des pages vides, plus une page de garde.</p>`;msg.textContent=''}
+ <p class="small">Format ${pat.page} : environ ${Math.ceil(P.size.w/(pat.page==='A3'?27.3:18.6))*Math.ceil(P.size.h/(pat.page==='A3'?38.4:26.1))} cases avant retrait des pages vides, plus une page de garde.</p>`;box.insertAdjacentHTML('afterbegin',patModes());msg.textContent='';bindModes()}
+function bindModes(){document.querySelectorAll('[data-pmode]').forEach(b=>b.onclick=()=>{pat.mode=b.dataset.pmode;drawPat()})}
+function drawSteps(P){const box=$('patv'),E=Patron.etapes(P),pc=E[pat.piece]||E[0],n=pc.steps.length,k=Math.min(pat.step,n),st=pc.steps[k];
+ box.innerHTML=patModes()+`<div class="ppcs" role="group" aria-label="Pièce">${E.map((x,i)=>`<button data-ppc="${i}" aria-pressed="${i===pat.piece}">${x.nom}</button>`).join('')}</div>
+ <div class="pstep"><div class="psch">${Patron.etapeSvg(pc,k)}</div><div class="ptxt">
+ <p class="pk" style="margin-top:0">${k<n?`Étape ${k+1} sur ${n}`:'Récapitulatif'}</p><h3>${k<n?esc(st.titre):pc.nom+' : toutes les cotes'}</h3>
+ ${k<n?`<p>${esc(st.texte).replace(/\b([a-m]) = ([\d,]+ cm)/g,'<b class="lt">$1</b> = <b>$2</b>')}</p>`:`<table class="pcot"><tbody>${pc.cotes.map(c=>`<tr><td><b class="lt">${c.l}</b></td><td class="n">${c1(c.v)} cm</td><td>${esc(c.d)}</td></tr>`).join('')}</tbody></table>`}
+ <div class="pdots" aria-hidden="true">${Array.from({length:n+1},(_,i)=>`<i class="${i===k?'on':i<k?'ok':''}"></i>`).join('')}</div>
+ <div class="pnav"><button class="btn" id="pprev" ${k===0?'disabled':''}>← Précédente</button><button class="btn p" id="pnext">${k<n-1?'Suivante →':k===n-1?'Récapitulatif →':pat.piece<E.length-1?E[pat.piece+1].nom+' →':'Revoir le devant'}</button></div>
+ <p class="small">Repère : le pli (vertical) et la ligne de taille (horizontale, haut du pantalon sous la ceinture). En rouge : ce que l'on trace à cette étape.</p></div></div>`;
+ box.querySelectorAll('[data-ppc]').forEach(b=>b.onclick=()=>{pat.piece=+b.dataset.ppc;pat.step=0;drawPat()});
+ $('pprev').onclick=()=>{pat.step=Math.max(0,k-1);drawPat()};
+ $('pnext').onclick=()=>{if(k<n){pat.step=k+1}else{pat.piece=pat.piece<E.length-1?pat.piece+1:0;pat.step=0}drawPat();const sv=$('patv');if(sv&&sv.getBoundingClientRect().top<0)sv.scrollIntoView({behavior:'smooth'})}}
 function patHtml(){const sel=(id,v,opts)=>`<select id="${id}">${opts.map(([a,b])=>`<option value="${a}" ${String(v)===String(a)?'selected':''}>${b}</option>`).join('')}</select>`;
  return `<div class="pathd"><div><h2>Patron de pantalon</h2><p class="lead" style="margin:0">${pat.client?esc(pat.client)+(pat.ref?' · '+esc(pat.ref):''):'Nouveau patron'} · construction tailleur classique, devant, dos et ceinture</p></div><button class="btn" id="patback">← Commandes</button></div>
  <div class="patw"><form class="patf" onsubmit="return false">
@@ -638,9 +662,9 @@ function patHtml(){const sel=(id,v,opts)=>`<select id="${id}">${opts.map(([a,b])
  <label>Bas${sel('prev',pat.revers,[[0,'Sans revers'],[4,'Revers 4 cm']])}</label>
  <label>Hauteur de ceinture${sel('pcei',pat.ceinture,[[3.5,'3,5 cm'],[4,'4 cm'],[5,'5 cm (taille haute)']])}</label>
  <label>Valeurs de couture${sel('pcou',pat.couture,[[1,'1 cm'],[1.5,'1,5 cm']])}</label>
- <label>Format d'impression${sel('ppag',pat.page,[['A4','A4 (pages à assembler)'],['A3','A3 (moins de pages)']])}</label>
+ <label id="ppagl">Format d'impression${sel('ppag',pat.page,[['A4','A4 (pages à assembler)'],['A3','A3 (moins de pages)']])}</label>
  <button class="btn p" id="patgo" type="button">Imprimer le patron</button><p class="small" id="patmsg" role="status"></p>
- <p class="small">Imprimez en <b>taille réelle (100 %)</b> et vérifiez le carré de 10 cm de la première page avant de couper. Patron de base : à valider par une toile.</p>
+ <p class="small">Tracé pas à pas : reportez les cotes sur papier patron, depuis le pli et la ligne de taille. Patron imprimé : <b>taille réelle (100 %)</b>, vérifiez le carré de 10 cm. Dans les deux cas, patron de base à valider par une toile.</p>
  </form><div class="patv" id="patv"></div></div>`}
 function bindPat(){const v=$('vAt');
  $('patback').onclick=()=>{pat=null;renderAt();scrollTo(0,0)};
@@ -650,11 +674,12 @@ function bindPat(){const v=$('vAt');
  [['ppin','pinces'],['prev','revers'],['pcei','ceinture'],['pcou','couture'],['ppag','page']].forEach(([id,k])=>$(id).onchange=e=>{pat[k]=e.target.value;drawPat()});
  $('patgo').onclick=printPat;drawPat()}
 function printPat(){const e=patErr(),msg=$('patmsg');if(e){msg.textContent=e;return}
- const P=patCalc(),bytes=Patron.pdf(P,{page:pat.page,client:pat.client,titre:'Patron de pantalon'}),name='Patron pantalon'+(pat.client?' - '+pat.client:'');
+ const P=patCalc(),fi=pat.mode==='pas',bytes=fi?Patron.fiche(Patron.etapes(P),{client:pat.client,titre:'Pantalon'}):Patron.pdf(P,{page:pat.page,client:pat.client,titre:'Patron de pantalon'}),name=(fi?'Fiche de cotes pantalon':'Patron pantalon')+(pat.client?' - '+pat.client:'');
+ const page=fi?'A4':pat.page;
  if(window.FatyApp&&FatyApp.printPdf){let b='';for(let i=0;i<bytes.length;i+=32768)b+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
-  msg.textContent=FatyApp.printPdf(btoa(b),name,pat.page)?"Choisissez l'imprimante (ou « Enregistrer au format PDF »), format "+pat.page+', échelle 100 %.':"L'impression n'a pas pu démarrer.";return}
+  msg.textContent=FatyApp.printPdf(btoa(b),name,page)?"Choisissez l'imprimante (ou « Enregistrer au format PDF »), format "+page+(fi?'.':', échelle 100 %.'):"L'impression n'a pas pu démarrer.";return}
  const u=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),a=document.createElement('a');a.href=u;a.download=name+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);
- msg.textContent='PDF téléchargé : imprimez-le en taille réelle (100 %).'}
+ msg.textContent=fi?'Fiche de cotes téléchargée.':'PDF téléchargé : imprimez-le en taille réelle (100 %).'}
 
 async function setStatus(o,s){
  if(db&&!demo){try{const ref=db.doc('orders/'+o.uid),cur=await ref.get();if(!cur.exists)return;const list=(cur.data().commandes||[]).map(c=>c.id===o.id?{...c,statut:s}:c);await ref.update({commandes:list})}catch(e){const c=$('cmsg');if(c)c.textContent='La mise à jour a échoué.'}}
